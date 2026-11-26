@@ -719,6 +719,7 @@ export function Studio({
   background,
   fog = true,
   transparent = false,
+  shadowMapSize = 2048,
 }: {
   lighting: StampLighting;
   background: StampBackground;
@@ -726,6 +727,8 @@ export function Studio({
   fog?: boolean;
   /** Sin color de fondo (para superponer el 3D sobre otra capa). */
   transparent?: boolean;
+  /** Resolución del mapa de sombra de la luz principal (más chica en celular). */
+  shadowMapSize?: number;
 }) {
   const theme = THEMES[background];
   const hdri = lighting === 'paneles' ? null : HDRI[lighting];
@@ -786,7 +789,7 @@ export function Studio({
         decay={2}
         color="#ffd29a"
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[shadowMapSize, shadowMapSize]}
         shadow-bias={-0.0002}
         shadow-normalBias={0.01}
       />

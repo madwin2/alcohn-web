@@ -277,17 +277,27 @@ export default function ProcessStory({ designHref, designLabel, casesHref }: Pro
     let shown = -1;
     let lastTime = performance.now();
     let raf = 0;
-    let running = false;
+    let visible = false;
     let activeStep = '';
     let activeCard = '';
 
-    const readProgress = () => {
+    /*
+     * Posición de la pista en la página. Se mide solo cuando cambia el layout (no en cada cuadro):
+     * así el avance sale de window.scrollY sin obligar al navegador a recalcular el layout.
+     */
+    let trackTop = 0;
+    let travel = 0;
+    let stickyTop = 0;
+    const measure = () => {
       const rect = track.getBoundingClientRect();
-      const stageTop = stage.getBoundingClientRect().top - rect.top;
-      const travel = rect.height - stage.offsetHeight;
-      // Mientras el escenario está fijo, su distancia al inicio de la pista es lo recorrido.
-      return travel > 0 ? clamp01(stageTop / travel) : 0;
+      trackTop = rect.top + window.scrollY;
+      travel = rect.height - stage.offsetHeight;
+      stickyTop = parseFloat(getComputedStyle(stage).top) || 0;
     };
+
+    const readProgress = () =>
+      // Mientras el escenario está fijo, su distancia al inicio de la pista es lo recorrido.
+      travel > 0 ? clamp01((window.scrollY - trackTop + stickyTop) / travel) : 0;
 
     const resize = () => {
       width = stage.clientWidth;
@@ -325,6 +335,7 @@ export default function ProcessStory({ designHref, designLabel, casesHref }: Pro
       });
       bpParts = Array.from(bpGroup.querySelectorAll<SVGGraphicsElement>('[data-bp]'));
       drawGuides(); // después de ubicar las cajas: las guías usan sus ejes
+      measure();
       shown = -1; // fuerza un repintado
     };
 
@@ -855,7 +866,11 @@ export default function ProcessStory({ designHref, designLabel, casesHref }: Pro
       st.x = cam.a * (BLOCK.x + BLOCK.w / 2) + cam.e;
       st.y = cam.a * (BLOCK.y + BLOCK.h / 2) + cam.f;
       st.width = cam.a * BLOCK.w;
-      st.active = p > T.cutEnd - 0.03 && p < T.stampEnd + 0.01;
+      const active3d = p > T.cutEnd - 0.03 && p < T.stampEnd + 0.01;
+      if (active3d !== st.active) {
+        st.active = active3d;
+        st.onActiveChange?.(active3d);
+      }
       // Se gira con el mouse mientras está quieto en el centro (antes de darse vuelta).
       st.draggable = st.q > STAMP_Q.drag[0] && st.q < STAMP_Q.drag[1];
       st.still = reduced;
@@ -995,25 +1010,43 @@ export default function ProcessStory({ designHref, designLabel, casesHref }: Pro
       shown = Math.abs(next - target) < 0.0004 ? target : next;
       setStep(target);
       draw(shown, dt);
-      if (running) raf = requestAnimationFrame(frame);
+      // Sigue solo mientras la animación alcanza al scroll o hay viruta en el aire; con el scroll
+      // quieto el bucle se apaga (no gasta batería ni CPU) y lo vuelve a prender el próximo scroll.
+      raf = visible && (shown !== target || renderer.animating) ? requestAnimationFrame(frame) : 0;
     };
 
-    const start = () => {
-      if (running) return;
-      running = true;
+    /** Prende el bucle (si la sección está a la vista y no está ya corriendo). */
+    const wake = () => {
+      if (!visible || raf) return;
       lastTime = performance.now();
       raf = requestAnimationFrame(frame);
     };
     const stop = () => {
-      running = false;
+      visible = false;
       cancelAnimationFrame(raf);
+      raf = 0;
+      // Fuera de pantalla el 3D tampoco dibuja (al volver, el próximo cuadro lo prende si toca).
+      const st = stampStage.current;
+      if (st.active) {
+        st.active = false;
+        st.onActiveChange?.(false);
+      }
     };
+    window.addEventListener('scroll', wake, { passive: true });
 
     const ro = new ResizeObserver(() => {
       resize();
-      if (!running) frame(performance.now());
+      // Si hay un cuadro pendiente, ese ya repinta (resize fuerza el repintado).
+      if (!raf) frame(performance.now());
     });
     ro.observe(stage);
+    // Lo de arriba de la pista cambia de alto (imágenes, fuentes, secciones que se reordenan):
+    // se vuelve a medir dónde empieza. Solo lee el layout, no escribe nada.
+    const layoutRo = new ResizeObserver(() => {
+      measure();
+      wake();
+    });
+    layoutRo.observe(track.closest('[data-home-scroll]') ?? document.body);
     resize();
     frame(performance.now());
 
@@ -1024,15 +1057,22 @@ export default function ProcessStory({ designHref, designLabel, casesHref }: Pro
       if (prepared) return;
       prepared = true;
       const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
-      if (idle) idle(() => renderer.prepare());
-      else window.setTimeout(() => renderer.prepare(), 200);
+      const run = () => {
+        renderer.prepare();
+        shown = -1; // repinta con los recorridos ya calculados
+        wake();
+      };
+      if (idle) idle(run);
+      else window.setTimeout(run, 200);
     };
 
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
           prepare();
-          start();
+          visible = true;
+          measure();
+          wake();
         } else stop();
       },
       { rootMargin: '100px 0px' }
@@ -1041,7 +1081,9 @@ export default function ProcessStory({ designHref, designLabel, casesHref }: Pro
 
     return () => {
       stop();
+      window.removeEventListener('scroll', wake);
       ro.disconnect();
+      layoutRo.disconnect();
       io.disconnect();
       nodeEls.forEach((el) => el.remove());
       window.removeEventListener('keydown', onKey);

@@ -212,33 +212,38 @@ export default function ProcessStamp3D({
   stage: React.MutableRefObject<StampStage>;
   className?: string;
 }) {
+  // Celular o tablet (pantalla chica o dedo): versión liviana del render. Este componente solo se
+  // carga en el cliente, así que window existe.
+  const [lite] = useState(() => window.matchMedia('(max-width: 767px), (pointer: coarse)').matches);
   // Solo dibuja mientras la etapa está a la vista.
   const [active, setActive] = useState(false);
+  // La historia avisa cuando cambia (en vez de preguntar en cada cuadro, que dejaba un bucle
+  // corriendo siempre, aun con la página quieta).
   useEffect(() => {
-    let raf = 0;
-    const tick = () => {
-      const next = stage.current.active;
-      setActive((cur) => (cur === next ? cur : next));
-      raf = requestAnimationFrame(tick);
+    const s = stage.current;
+    s.onActiveChange = setActive;
+    setActive(s.active);
+    return () => {
+      if (s.onActiveChange === setActive) s.onActiveChange = undefined;
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
   }, [stage]);
 
   return (
     <div className={className} style={{ touchAction: 'pan-y' }}>
       <Canvas
-        shadows="soft"
-        dpr={[1, 1.75]}
+        // Celular: sombra común (no la suave por PCSS), sin antialias y menos resolución. En una
+        // pantalla de 3x el sello se sigue viendo nítido y la GPU trabaja una fracción.
+        shadows={lite ? true : 'soft'}
+        dpr={lite ? [1, 1.25] : [1, 1.75]}
         // El contenedor decide si el 3D recibe el mouse (solo mientras se puede arrastrar).
         style={{ pointerEvents: 'inherit' }}
         frameloop={active ? 'always' : 'never'}
         camera={{ fov: FOV, near: 0.5, far: 80, position: [0, 15, 0] }}
         // Fondo transparente: debajo están el negro de la sección, el mat y el cuero.
-        gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping }}
+        gl={{ antialias: !lite, alpha: true, toneMapping: THREE.ACESFilmicToneMapping, powerPreference: 'high-performance' }}
       >
         <Suspense fallback={null}>
-          <Studio lighting="hdri-08" background="dark" fog={false} transparent />
+          <Studio lighting="hdri-08" background="dark" fog={false} transparent shadowMapSize={lite ? 1024 : 2048} />
           <Rig stage={stage} />
         </Suspense>
       </Canvas>

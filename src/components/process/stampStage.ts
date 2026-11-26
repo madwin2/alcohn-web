@@ -22,6 +22,8 @@ export type StampStage = {
   pressScale: number;
   pressX: number;
   pressY: number;
+  /** La escena 3D se suscribe acá para enterarse cuando `active` cambia. */
+  onActiveChange?: (active: boolean) => void;
 };
 
 export const createStampStage = (): StampStage => ({

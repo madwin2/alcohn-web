@@ -105,6 +105,11 @@ export class MachiningRenderer {
     return rough + ((cut - split) / (1 - split)) * (path.total - rough);
   }
 
+  /** Hay viruta en el aire: hay que seguir dibujando aunque el scroll esté quieto. */
+  get animating() {
+    return this.chips.length > 0;
+  }
+
   /** Pasada en curso, para el panel de datos. */
   passInfo(cut: number) {
     const dist = this.distFor(cut);
