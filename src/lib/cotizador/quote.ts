@@ -14,13 +14,25 @@ import {
 
 const GRUPOS: GrupoCodigo[] = ['chicos', 'medianos', 'grandes', 'xl'];
 
-/** Línea de referencia del lado corto (misma tabla que inferencia de grupo). */
-export function lineaReferenciaLargo(largo: number): number | null {
+/**
+ * Lado corto máximo que todavía cotiza en la línea de 4 cm (mediano / grande): 4,2 cm en un
+ * rectángulo y 4,1 cm en un cuadrado. Más que eso ya es XL.
+ */
+const MAX_LARGO_LINEA_4 = 4.2;
+const MAX_LARGO_LINEA_4_CUADRADO = 4.1;
+
+/**
+ * Línea de referencia del lado corto (misma tabla que inferencia de grupo). Con `ancho`, un
+ * cuadrado tiene un tope más bajo en la línea de 4 cm.
+ */
+export function lineaReferenciaLargo(largo: number, ancho?: number): number | null {
+  const topeLinea4 =
+    ancho != null && Math.abs(ancho - largo) < 0.05 ? MAX_LARGO_LINEA_4_CUADRADO : MAX_LARGO_LINEA_4;
   if (largo < 1.35) return 1;
   if (largo < 2.25) return 2;
   if (largo < 2.75) return 2.5;
   if (largo < 3.5) return 3;
-  if (largo < 4.5) return 4;
+  if (largo <= topeLinea4 + 1e-9) return 4;
   if (largo < 5.5) return 5;
   if (largo <= 6.5) return 6;
   return null;
@@ -43,7 +55,7 @@ function buscarPrecioFijo(
     return { ancho, largo, precio: exacto };
   }
 
-  const lref = lineaReferenciaLargo(largo);
+  const lref = lineaReferenciaLargo(largo, ancho);
   if (lref != null) {
     const kLref = claveMedida(ancho, lref);
     const porLref = catalog.precioFijoPorMedida[kLref];
@@ -139,7 +151,7 @@ function inferirGrupoPorLadoCorto(
   ancho: number,
   largo: number
 ): GrupoCodigo | null {
-  const lref = lineaReferenciaLargo(largo);
+  const lref = lineaReferenciaLargo(largo, ancho);
   if (lref === null) return null;
 
   const filas = catalog.medidaGrupoFilas.filter((f) => Math.abs(f.largo - lref) < 0.001);

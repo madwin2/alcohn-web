@@ -12,9 +12,9 @@ export const SITE_LOGO = '/logo-alcohn.png';
 
 /** Title y description por defecto (home + layout fallback). */
 export const SITE_DEFAULT_TITLE =
-  'Sellos de bronce CNC | Logo a sello en 72hs | Alcohn';
+  'Sellos de bronce personalizados con tu logo | Alcohn';
 export const SITE_DEFAULT_DESCRIPTION =
-  'Comprá sellos de bronce personalizados con tu logo. Fabricación CNC en 72hs hábiles. Cuero, madera, pan y packaging. Envío a todo Argentina.';
+  'Sellos de bronce personalizados con tu logo para marcar cuero, madera, alimentos y lacre. Mirá la muestra antes de pagar. Listos en 72 hs hábiles, envío a todo el país.';
 
 type PageMetadataOptions = {
   title: string;

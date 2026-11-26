@@ -10,6 +10,7 @@ export const metadata: Metadata = createPageMetadata({
 
 const breadcrumbJsonLd = buildBreadcrumbJsonLd([
   { name: 'Inicio', path: '/' },
+  { name: 'Productos', path: '/productos' },
   { name: 'Sellos estándar', path: '/sellos/estandar' },
 ]);
 

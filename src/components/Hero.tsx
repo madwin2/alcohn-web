@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import ActionButton from './ActionButton';
@@ -9,8 +9,6 @@ import { formatMarketMoney } from '@/lib/markets/money';
 import { convertPublicArsToMarketPrice } from '@/lib/markets/pricing';
 import AutoImageCarousel from './AutoImageCarousel';
 import GoogleReviewsBadge from './GoogleReviewsBadge';
-import InstallmentsNote from './InstallmentsNote';
-import GuaranteeNote from './GuaranteeNote';
 import { prefersReducedMotion } from '@/lib/motion';
 
 gsap.registerPlugin(useGSAP);
@@ -49,6 +47,20 @@ export default function Hero({
 }: HeroProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const { market } = useMarket();
+  const [guidesOn, setGuidesOn] = useState(false);
+
+  // Guías de la retícula: tecla G (o ?grid en la URL), igual que en Proceso.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('grid')) setGuidesOn(true);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'g' || e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
+      setGuidesOn((on) => !on);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useGSAP(
     () => {
@@ -81,7 +93,7 @@ export default function Hero({
   return (
     <section
       ref={sectionRef}
-      className="min-h-[70svh] md:min-h-[calc(100svh-4.5rem)] md:h-[calc(100vh-7rem)] py-8 md:py-0 flex items-center justify-center relative text-white overflow-hidden"
+      className="min-h-[70svh] md:min-h-[calc(100svh-4.5rem)] md:h-[calc(100vh-7rem)] py-8 md:py-0 flex items-center justify-center md:items-stretch relative text-white overflow-hidden"
       data-snap-section
     >
       <div className="absolute inset-0 z-0">
@@ -99,17 +111,44 @@ export default function Hero({
         />
       </div>
 
-      <div className="absolute inset-0 z-10 bg-[linear-gradient(180deg,rgba(17,16,14,0.78)_0%,rgba(17,16,14,0.66)_55%,rgba(17,16,14,0.5)_100%)] md:bg-[linear-gradient(90deg,rgba(17,16,14,0.82)_0%,rgba(17,16,14,0.58)_45%,rgba(17,16,14,0.34)_100%)]" />
-      <div className="hero-bottom-bridge" aria-hidden="true">
+      <div className="absolute inset-0 z-10 bg-[linear-gradient(180deg,rgba(17,16,14,0.78)_0%,rgba(17,16,14,0.66)_55%,rgba(17,16,14,0.5)_100%)] md:bg-[linear-gradient(180deg,rgba(17,16,14,0.62)_0%,rgba(17,16,14,0.38)_28%,rgba(17,16,14,0.5)_55%,rgba(17,16,14,0.86)_100%)]" />
+      <div className="hero-bottom-bridge md:hidden" aria-hidden="true">
         <div className="hero-bottom-bridge__paper" />
         <div className="hero-bottom-bridge__grid" />
       </div>
 
-      <div className="container mx-auto px-4 md:px-8 w-full relative z-20">
-        <div className="max-w-5xl">
+      {/*
+        Retícula (desktop): 12 columnas a todo el ancho, margen 20 px (el mismo borde que el logo
+        y el botón del header, y el de toda la home), medianil 24. La pantalla se encuadra en sus
+        cuatro esquinas: arriba a la izquierda las reseñas, arriba a la derecha la propuesta y el
+        precio; abajo a la izquierda el título con las dos acciones debajo (cols 1–9) y abajo a la
+        derecha queda el botón de WhatsApp de toda la web. El centro es la foto.
+        Celular: una columna en orden de lectura (título → texto → precio → acción → reseñas).
+      */}
+      {guidesOn && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-30 grid grid-cols-4 gap-x-4 px-5 md:grid-cols-12 md:gap-x-6"
+        >
+          {Array.from({ length: 12 }, (_, i) => (
+            <div
+              key={i}
+              className={`relative border-x border-[rgba(214,120,60,0.55)] bg-[rgba(214,120,60,0.08)] ${i >= 4 ? 'max-md:hidden' : ''}`}
+            >
+              <span className="absolute left-1 top-2 font-mono text-[10px] text-[rgba(255,190,150,0.9)]">
+                {i + 1}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="relative z-20 flex w-full flex-col px-5 md:grid md:h-full md:grid-cols-12 md:grid-rows-[auto_1fr_auto] md:gap-x-6 md:pb-14 md:pt-6">
+        {/* Abajo a la izquierda: título y, debajo, las dos acciones. */}
+        <div className="md:col-span-9 md:row-start-3">
           <h1
             data-hero-reveal
-            className="font-abacaxi text-[1.95rem] sm:text-5xl md:text-6xl lg:text-7xl font-semibold mb-4 md:mb-8 leading-[1.06] md:leading-[1.08] text-white tracking-tight drop-shadow-[0_12px_30px_rgba(0,0,0,0.55)]"
+            className="font-abacaxi mb-4 max-w-[22ch] text-balance text-[1.95rem] font-semibold leading-[1.06] tracking-tight text-white drop-shadow-[0_12px_30px_rgba(0,0,0,0.55)] sm:text-5xl md:mb-8 md:max-w-none md:text-[clamp(3rem,4.4vw,5.5rem)] md:leading-[1]"
           >
             {mobileTitle ? (
               <>
@@ -120,60 +159,15 @@ export default function Hero({
               title
             )}
           </h1>
-          <p
-            data-hero-reveal
-            className="font-abacaxi mb-6 max-w-2xl text-[15px] font-normal not-italic leading-relaxed text-white/95 sm:text-lg md:mb-10 md:text-xl md:font-thin md:italic md:text-white/90"
-          >
-            <span className="md:hidden">Sellos de bronce para cuero, madera, alimentos y packaging.</span>
-            <span className="hidden md:inline">{subtitle}</span>
-          </p>
-          {priceFrom != null && (
-            <div
-              data-hero-reveal
-              className="mb-6 text-[13px] font-semibold uppercase tracking-wide text-white/90 md:mb-8 md:text-base"
-            >
-              Desde {formatMarketMoney(convertPublicArsToMarketPrice(priceFrom, market), market)} ·
-              <span className="md:hidden"> listo en 72 hs</span>
-              <span className="hidden md:inline"> fabricación en 72hs hábiles</span>
-              {/* Cuotas y garantía: en celular ya están en la barra superior y en cada ficha. */}
-              <div className="hidden md:block">
-                <InstallmentsNote
-                  amount={priceFrom}
-                  inverted
-                  className="mt-1 font-normal normal-case tracking-normal"
-                />
-                <GuaranteeNote inverted className="mt-1 font-normal normal-case tracking-normal" />
-              </div>
-            </div>
-          )}
-          {mobileCta && (
-            <div data-hero-reveal className="flex flex-col items-start gap-3 md:hidden">
-              <ActionButton
-                href={mobileCta.primary.href}
-                variant="secondary"
-                className="hero-cta hero-cta--solid w-full border-white bg-white text-neutral-900"
-              >
-                {mobileCta.primary.text}
-              </ActionButton>
-              {mobileCta.secondary && (
-                <a
-                  href={mobileCta.secondary.href}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-white underline decoration-[var(--alcohn-bronze)] underline-offset-4"
-                >
-                  {mobileCta.secondary.text} →
-                </a>
-              )}
-            </div>
-          )}
           {primaryCta && (
             <div
               data-hero-reveal
-              className={`hero-cta-row flex flex-row flex-nowrap gap-2 sm:gap-3 ${mobileCta ? 'max-md:hidden' : ''}`}
+              className={`hero-cta-row flex flex-row flex-nowrap gap-2 sm:gap-3 md:gap-6 ${mobileCta ? 'max-md:hidden' : ''}`}
             >
               <ActionButton
                 href={primaryCta.href}
                 variant="secondary"
-                className="hero-cta hero-cta--solid min-w-0 flex-1 sm:w-auto sm:flex-none border-white bg-white text-neutral-900 hover:bg-[var(--alcohn-paper)] hover:border-[var(--alcohn-bronze)]"
+                className="hero-cta hero-cta--solid min-w-0 flex-1 sm:w-auto sm:flex-none md:px-8 border-white bg-white text-neutral-900 hover:bg-[var(--alcohn-paper)] hover:border-[var(--alcohn-bronze)]"
               >
                 <span className="md:hidden">{primaryCta.mobileText ?? primaryCta.text}</span>
                 <span className="hidden md:inline">{primaryCta.text}</span>
@@ -182,7 +176,7 @@ export default function Hero({
                 <ActionButton
                   href={secondaryCta.href}
                   variant="primary"
-                  className="hero-cta hero-cta--frosted min-w-0 flex-1 sm:w-auto sm:flex-none md:bg-[var(--alcohn-ink)] md:border-[var(--alcohn-ink)]"
+                  className="hero-cta hero-cta--frosted min-w-0 flex-1 sm:w-auto sm:flex-none md:px-8 md:bg-[var(--alcohn-ink)] md:border-[var(--alcohn-ink)]"
                 >
                   <span className="md:hidden">{secondaryCta.mobileText ?? secondaryCta.text}</span>
                   <span className="hidden md:inline">{secondaryCta.text}</span>
@@ -190,9 +184,53 @@ export default function Hero({
               )}
             </div>
           )}
-          <div data-hero-reveal className="mt-2 md:mt-6">
-            <GoogleReviewsBadge tone="dark" />
+        </div>
+
+        {/* Arriba a la derecha: qué podés hacer y cuánto sale. */}
+        <div className="md:col-span-5 md:col-start-8 md:row-start-1 md:text-right">
+          <p
+            data-hero-reveal
+            className="font-abacaxi mb-6 max-w-2xl text-pretty text-[15px] font-normal not-italic leading-relaxed text-white/95 sm:text-lg md:mb-2 md:ml-auto md:text-lg md:font-thin md:italic md:text-white/90"
+          >
+            <span className="md:hidden">Subí tu logo y mirá tu sello antes de pagar.</span>
+            <span className="hidden md:inline">{subtitle}</span>
+          </p>
+          {priceFrom != null && (
+            <div
+              data-hero-reveal
+              className="mb-6 text-[13px] font-semibold uppercase tracking-wide text-white/90 md:mb-0 md:text-[13px]"
+            >
+              Desde {formatMarketMoney(convertPublicArsToMarketPrice(priceFrom, market), market)} ·
+              <span className="md:hidden"> listo en 72 hs</span>
+              <span className="hidden md:inline"> fabricación en 72hs hábiles · garantía de por vida</span>
+            </div>
+          )}
+        </div>
+
+        {/* Celular: un botón principal y un link chico. */}
+        {mobileCta && (
+          <div data-hero-reveal className="flex flex-col items-start gap-3 md:hidden">
+            <ActionButton
+              href={mobileCta.primary.href}
+              variant="secondary"
+              className="hero-cta hero-cta--solid w-full border-white bg-white text-neutral-900"
+            >
+              {mobileCta.primary.text}
+            </ActionButton>
+            {mobileCta.secondary && (
+              <a
+                href={mobileCta.secondary.href}
+                className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-white underline decoration-[var(--alcohn-bronze)] underline-offset-4"
+              >
+                {mobileCta.secondary.text} →
+              </a>
+            )}
           </div>
+        )}
+
+        {/* Arriba a la izquierda: las reseñas (en celular, al final). */}
+        <div data-hero-reveal className="mt-2 md:col-span-4 md:col-start-1 md:row-start-1 md:mt-0 md:self-start">
+          <GoogleReviewsBadge tone="dark" />
         </div>
       </div>
     </section>

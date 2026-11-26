@@ -632,6 +632,17 @@ main,
     bottom: calc(var(--sticky-cta-height, 5.25rem) + 0.75rem);
   }
 
+  /* Barra de compra fija de la ficha (MobileBuyBar): siempre visible, así que el final de la
+     página (footer) se corre hacia arriba para que no quede tapado. */
+  html[data-buy-bar='on']:not([data-cookie-banner='open']) body {
+    padding-bottom: var(--sticky-cta-height, 7.5rem);
+  }
+
+  html[data-buy-bar='on'][data-ficha-config='visible'] .whatsapp-float {
+    opacity: 0;
+    pointer-events: none;
+  }
+
   .text-5xl {
     font-size: 2.2rem;
     line-height: 1.06;
@@ -888,6 +899,11 @@ main,
 
   .mobile-story-media--square {
     aspect-ratio: 1 / 1;
+  }
+
+  /* Ficha: un poco más baja que cuadrada, así la compra entra en la primera pantalla. */
+  .ficha-carousel .mobile-story-media--square {
+    aspect-ratio: 8 / 7;
   }
 
   .mobile-story-media-gradient {
@@ -1592,4 +1608,1535 @@ main,
   .radius-md {
     @apply rounded;
   }
+}
+
+/* Ficha de producto: entrada escalonada del panel de compra */
+@keyframes ficha-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.ficha-rise {
+  animation: ficha-rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 80ms + 60ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ficha-rise {
+    animation: none;
+  }
+}
+
+/*
+ * Ficha de producto: al abrir la información (desktop), el panel se reacomoda en lugar de taparse.
+ * Todo es CSS (no medición de layout) porque el panel puede estar achicado con `zoom`.
+ */
+.ficha {
+  --ficha-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --ficha-dur: 850ms;
+}
+
+.ficha-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--ficha-dur) var(--ficha-ease),
+    opacity 500ms ease 350ms;
+}
+
+.ficha-collapse > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ficha-buy {
+  container-type: inline-size;
+  /* Ancho de "Agregar al carrito", que es también el de logo + cantidad. */
+  --ficha-side: clamp(18.5rem, 44cqw, 21rem);
+}
+
+.ficha-config-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-top: 1px solid #e5e5e5;
+}
+
+.ficha-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+@container (min-width: 30rem) {
+  .ficha-buttons {
+    flex-direction: row;
+  }
+
+  .ficha-buttons > :first-child {
+    flex: 1 1 0%;
+  }
+}
+
+@container (min-width: 36rem) {
+  .ficha-config {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) calc(var(--ficha-side) - 1px);
+  }
+
+  .ficha-config-side {
+    border-top: 0;
+    border-left: 1px solid #e5e5e5;
+  }
+
+  .ficha-buttons {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--ficha-side);
+  }
+}
+
+.ficha-row-only {
+  display: none;
+}
+
+/* Celular sin logo: medida, logo y cantidad en una sola fila (textos más cortos). */
+@container (max-width: 35.99rem) {
+  .ficha-config[data-row='true'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ficha-config[data-row='true'] .ficha-config-side {
+    border-top: 0;
+    border-left: 1px solid #e5e5e5;
+  }
+
+  .ficha-config[data-row='true'] .ficha-cell {
+    padding: 0.625rem 0.75rem;
+  }
+
+  .ficha-config[data-row='true'] .ficha-row-hide {
+    display: none;
+  }
+
+  .ficha-config[data-row='true'] .ficha-row-only {
+    display: inline;
+  }
+}
+
+/* Con la barra de medida afuera, la caja queda solo con logo + cantidad. */
+.ficha-config[data-slider='true'] {
+  display: block;
+}
+
+.ficha-config[data-slider='true'] .ficha-config-side {
+  border: 0;
+}
+
+.ficha-cell {
+  transition:
+    padding var(--ficha-dur) var(--ficha-ease),
+    background-color 200ms ease;
+}
+
+.ficha .ficha-btn {
+  transition:
+    height var(--ficha-dur) var(--ficha-ease),
+    background-color 200ms ease,
+    color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.ficha-tab-plus {
+  display: inline-block;
+  max-width: 1em;
+  margin-left: 0.375rem;
+  transition:
+    max-width var(--ficha-dur) var(--ficha-ease),
+    margin var(--ficha-dur) var(--ficha-ease),
+    opacity 300ms ease,
+    transform 300ms ease,
+    color 300ms ease;
+}
+
+.ficha-tab-bar {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 500ms var(--ficha-ease);
+}
+
+.ficha-info {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .ficha[data-info='true'] .ficha-collapse {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition:
+      grid-template-rows var(--ficha-dur) var(--ficha-ease),
+      opacity 300ms ease;
+  }
+
+  .ficha-title {
+    transition:
+      font-size var(--ficha-dur) var(--ficha-ease),
+      line-height var(--ficha-dur) var(--ficha-ease),
+      padding var(--ficha-dur) var(--ficha-ease);
+  }
+
+  .ficha[data-info='true'] .ficha-title {
+    font-size: 1.5rem;
+    line-height: 2rem;
+    padding-right: 14rem;
+  }
+
+  .ficha-buy-area {
+    flex: 1 1 auto;
+    padding-block: clamp(1rem, 2.4vh, 2.5rem);
+    transition:
+      flex-grow var(--ficha-dur) var(--ficha-ease),
+      padding var(--ficha-dur) var(--ficha-ease);
+  }
+
+  .ficha[data-info='true'] .ficha-buy-area {
+    flex-grow: 0;
+    padding-top: 0;
+    padding-bottom: 1.25rem;
+  }
+
+  /* El precio sube a la línea del título (que en compacto mide 2rem). */
+  .ficha-price {
+    transition: margin var(--ficha-dur) var(--ficha-ease);
+  }
+
+  .ficha[data-info='true'] .ficha-price {
+    margin-top: -2rem;
+  }
+
+  .ficha-price-value {
+    transition:
+      font-size var(--ficha-dur) var(--ficha-ease),
+      line-height var(--ficha-dur) var(--ficha-ease);
+  }
+
+  .ficha[data-info='true'] .ficha-price-value {
+    font-size: 1.375rem;
+    line-height: 2rem;
+  }
+
+  .ficha-config {
+    transition: margin var(--ficha-dur) var(--ficha-ease);
+  }
+
+  .ficha[data-info='true'] .ficha-config {
+    margin-top: 1rem;
+  }
+
+  .ficha[data-info='true'] .ficha-cell {
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .ficha[data-info='true'] .ficha-btn {
+    height: 2.75rem;
+  }
+
+  .ficha[data-info='true'] .ficha-tab-plus {
+    max-width: 0;
+    margin-left: 0;
+    opacity: 0;
+  }
+
+  .ficha[data-info='true'] .ficha-tab:not([data-selected='true']) {
+    color: #737373;
+  }
+
+  .ficha[data-info='true'] .ficha-tab:not([data-selected='true']):hover {
+    color: #171717;
+  }
+
+  .ficha[data-info='true'] .ficha-tab[data-selected='true'] .ficha-tab-bar {
+    transform: scaleX(1);
+  }
+
+  .ficha-info-close {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 250ms ease;
+  }
+
+  .ficha[data-info='true'] .ficha-info-close {
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 400ms ease 450ms;
+  }
+
+  .ficha-info {
+    display: block;
+    flex: 0 1 0px;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border-top: 1px solid #e5e5e5;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      flex-grow var(--ficha-dur) var(--ficha-ease),
+      opacity 250ms ease,
+      visibility 0s linear var(--ficha-dur);
+  }
+
+  .ficha[data-info='true'] .ficha-info {
+    flex-grow: 1;
+    opacity: 1;
+    visibility: visible;
+    transition:
+      flex-grow var(--ficha-dur) var(--ficha-ease),
+      opacity 600ms ease 300ms,
+      visibility 0s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ficha {
+    --ficha-dur: 1ms;
+  }
+}
+
+/* Barra de tamaño del sello (ProductSizeStudio): pista con el tramo que entra y el que no. */
+.alc-size-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.alc-size-range:focus-visible {
+  outline: 2px solid var(--alcohn-bronze);
+  outline-offset: 2px;
+}
+.alc-size-range::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--alc-track, #d8d3ca);
+}
+.alc-size-range::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--alc-track, #d8d3ca);
+}
+.alc-size-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 30px;
+  height: 30px;
+  margin-top: -11px;
+  border-radius: 999px;
+  background: #fff;
+  border: 3px solid var(--alcohn-ink);
+  box-shadow: 0 2px 6px rgba(17, 16, 14, 0.25);
+}
+.alc-size-range::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #fff;
+  border: 3px solid var(--alcohn-ink);
+  box-shadow: 0 2px 6px rgba(17, 16, 14, 0.25);
+}
+
+/* Barra de medida con el logo (LogoSizeSlider): pista fina con el tramo recorrido en negro. */
+.logo-size-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 1.75rem;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.logo-size-range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: linear-gradient(to right, #0a0a0a var(--range-pct, 0%), #d4d4d4 var(--range-pct, 0%));
+}
+
+.logo-size-range::-moz-range-track {
+  height: 2px;
+  background: linear-gradient(to right, #0a0a0a var(--range-pct, 0%), #d4d4d4 var(--range-pct, 0%));
+}
+
+/* Puntito negro; el área táctil la da la altura del input. */
+.logo-size-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -6px;
+  border: 0;
+  border-radius: 9999px;
+  background: #0a0a0a;
+  box-shadow: 0 0 0 4px #f7f7f5;
+  transition: transform 150ms ease;
+}
+
+.logo-size-range:active::-webkit-slider-thumb {
+  transform: scale(1.25);
+}
+
+.logo-size-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 9999px;
+  background: #0a0a0a;
+  box-shadow: 0 0 0 4px #f7f7f5;
+}
+
+.logo-size-range:focus-visible {
+  outline: 2px solid #0a0a0a;
+  outline-offset: 4px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Historia del proceso (ProcessStory): dibujo → vector → mecanizado   */
+/* ------------------------------------------------------------------ */
+/* Cajas negras: en desktop se alinean a la grilla del mat (ver snapBoxes en ProcessStory). */
+.process-card,
+.process-matbox {
+  border: 1px solid rgba(232, 236, 233, 0.3);
+  background: #080808;
+}
+.process-card {
+  padding: 1.1rem 1.15rem 1.2rem;
+  color: #fff;
+  --dx: 0px;
+  opacity: 0;
+  transform: translate(var(--dx), calc(var(--dy, 0px) + 14px));
+  pointer-events: none;
+  visibility: hidden;
+  transition: opacity 0.45s ease, transform 0.45s ease, visibility 0s linear 0.45s;
+  height: 100%;
+}
+.process-card[data-active='true'] {
+  opacity: 1;
+  transform: translate(var(--dx), var(--dy, 0px));
+  pointer-events: auto;
+  visibility: visible;
+  transition: opacity 0.45s ease, transform 0.45s ease, visibility 0s;
+}
+@media (min-width: 1024px) {
+  .process-card {
+    padding: 1.75rem 1.75rem 1.9rem;
+  }
+}
+.process-title {
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+@media (min-width: 1024px) {
+  .process-title {
+    font-size: 2rem;
+  }
+}
+.process-copy {
+  margin-top: 0.6rem;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.72);
+}
+@media (min-width: 1024px) {
+  .process-copy {
+    margin-top: 0.9rem;
+    font-size: 1rem;
+  }
+}
+.process-chip {
+  border: 1px solid rgba(240, 196, 142, 0.35);
+  padding: 0.35rem 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f0c48e;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+.process-chip[data-on='true'] {
+  opacity: 1;
+  transform: none;
+}
+.process-node {
+  fill: #121417;
+  stroke: #fff;
+  stroke-width: 1.4;
+}
+.process-rail {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding-left: 0.9rem;
+}
+.process-rail__bar {
+  position: absolute;
+  left: 0;
+  top: 0.15rem;
+  bottom: 0.1rem;
+  width: 2px;
+  background: linear-gradient(to bottom, #f0c48e calc(var(--fill, 0) * 100%), rgba(255, 255, 255, 0.15) 0);
+}
+.process-bed {
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(255, 255, 255, 0.05), rgba(0, 0, 0, 0.55) 75%),
+    repeating-linear-gradient(90deg, #1d1c1a 0 112px, #0b0a09 112px 122px, #262421 122px 124px),
+    #171614;
+}
+.process-scroll-hint {
+  position: relative;
+  width: 14px;
+  height: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 8px;
+}
+.process-scroll-hint::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 2px;
+  height: 5px;
+  margin-left: -1px;
+  background: #f0c48e;
+  animation: process-scroll-hint 1.6s ease-in-out infinite;
+}
+@keyframes process-scroll-hint {
+  0% { transform: translateY(0); opacity: 1; }
+  70% { transform: translateY(8px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .process-card,
+  .process-chip {
+    transition: none;
+  }
+  .process-scroll-hint::after {
+    animation: none;
+  }
+}
+/* Desktop, con el mat a la vista: las cajas se ven impresas en el mat (las pinta su canvas, con
+   la luz de ventana por encima), así que las de la página quedan sin fondo ni borde. */
+@media (min-width: 1024px) {
+  .process-card,
+  .process-matbox {
+    transition: background-color 0.4s ease, border-color 0.4s ease;
+  }
+  [data-mat='on'] .process-card,
+  [data-mat='on'] .process-matbox,
+  [data-mat-layer] .process-matbox {
+    background-color: transparent;
+    border-color: transparent;
+  }
+}
+
+/* Plano (blueprint) de la historia del proceso: azul de copia heliográfica, grilla y papel. */
+.process-blueprint {
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(80, 140, 230, 0.35), rgba(0, 0, 0, 0) 62%),
+    linear-gradient(180deg, rgba(220, 235, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(220, 235, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(220, 235, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(220, 235, 255, 0.04) 1px, transparent 1px),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    linear-gradient(160deg, #164a98, #0f3f86 45%, #0b3070);
+  /* Misma retícula que el layout (las variables las pone ProcessStory): módulo y cada 4 módulos. */
+  background-size:
+    auto,
+    var(--grid-major, 120px) var(--grid-major, 120px),
+    var(--grid-major, 120px) var(--grid-major, 120px),
+    var(--grid-cell, 24px) var(--grid-cell, 24px),
+    var(--grid-cell, 24px) var(--grid-cell, 24px),
+    220px 220px,
+    auto;
+  background-position:
+    0 0,
+    0 var(--grid-major-oy, 0),
+    var(--grid-major-ox, 0) 0,
+    0 var(--grid-oy, 0),
+    var(--grid-ox, 0) 0,
+    0 0,
+    0 0;
+}
+
+/* Final de la historia del proceso: la tira de indicadores queda en el medio del escenario fijo;
+   la sección siguiente sube por encima del negro de abajo (margen negativo en ProcessStory). */
+#oficio-identidad ~ * {
+  position: relative;
+  z-index: 2;
+}
+.process-stat {
+  background: rgba(8, 9, 8, 0.72);
+  will-change: transform, opacity;
+}
+/* Sin caja (desktop y celular): el mat se abre (sin líneas) donde va cada indicador y quedan las cruces. */
+.trust-stats-strip__cell.process-stat {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+/* Paso "El plano": las cajas se integran al blueprint (línea blanca, texto blanco, sin fondo). */
+.process-card[data-step='blueprint'] {
+  background: transparent;
+  border-color: rgba(236, 242, 255, 0.85);
+  color: #eef3ff;
+}
+.process-card[data-step='blueprint'] > p:first-child,
+.process-card[data-step='blueprint'] .process-copy {
+  color: rgba(238, 243, 255, 0.86);
+}
+.process-card[data-step='blueprint'] .process-chip {
+  border-color: rgba(236, 242, 255, 0.6);
+  color: #eef3ff;
+}
+
+/* Desktop: la tarjeta de texto alterna de lado en cada etapa (las de la derecha se corren --flip). */
+@media (min-width: 1024px) {
+  .process-card[data-side='right'] {
+    --dx: var(--flip, 0px);
+  }
+}
+
+/* Título de la etapa (arriba a la izquierda): claro sobre los fondos oscuros, tinta sobre el papel. */
+.process-steptitle {
+  color: rgba(238, 243, 255, 0.92);
+  opacity: 0;
+  transition: opacity 0.4s ease, color 0.4s ease;
+}
+.process-steptitle[data-on='true'] {
+  opacity: 1;
+}
+[data-paper='true'] .process-steptitle {
+  color: #1d1b18;
+}
+.process-steptitle__seg {
+  display: block;
+  width: 26px;
+  height: 2px;
+  background: linear-gradient(90deg, currentColor calc(var(--fill, 0) * 100%), rgba(128, 128, 128, 0.35) 0);
+}
+
+/* ── Logo del header: ALCOHN → isologo (ver HeaderLogo.tsx) ─────────────────── */
+.header-logo {
+  /* Resorte con un rebote marcado y un segundo rebote chico. */
+  --logo-spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1);
+  /* Toma un poquito de impulso hacia atrás antes de salir: anticipación elástica. */
+  --logo-anticipate: cubic-bezier(0.4, 0, 0.6, -0.45);
+  --logo-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --logo-stagger: 28ms;
+}
+@supports not (transition-timing-function: linear(0, 1)) {
+  .header-logo { --logo-spring: cubic-bezier(0.34, 1.56, 0.64, 1); }
+}
+
+.header-logo__a,
+.header-logo__letter {
+  position: relative;
+  display: inline-block;
+  will-change: translate, opacity;
+}
+.header-logo__a { z-index: 2; }
+.header-logo__letter { z-index: 1; }
+
+.header-logo__mark {
+  opacity: 0;
+  scale: 0.3;
+  filter: blur(6px);
+  translate: 0 -50%;
+  transform-origin: 16% 50%;
+  will-change: scale, opacity, filter;
+}
+.header-logo[data-align='center'] .header-logo__mark {
+  translate: -50% -50%;
+  transform-origin: 50% 50%;
+}
+
+/* Estado "mark" (scrolleado): las letras se esconden debajo de la A, la A se va y entra el isologo. */
+.header-logo[data-state='mark'] .header-logo__letter {
+  translate: var(--dx) 0;
+  opacity: 0;
+}
+.header-logo[data-state='mark'] .header-logo__a {
+  translate: var(--dx) 0;
+  opacity: 0;
+  scale: 0.4;
+  filter: blur(4px);
+}
+.header-logo[data-state='mark'] .header-logo__mark {
+  opacity: 1;
+  scale: 1;
+  filter: blur(0);
+}
+
+/* Las transiciones se activan recién cuando las letras están medidas. */
+.header-logo[data-ready][data-state='mark'] .header-logo__letter {
+  transition:
+    translate 280ms var(--logo-anticipate) calc(var(--i) * var(--logo-stagger)),
+    opacity 90ms linear calc(var(--i) * var(--logo-stagger) + 205ms);
+}
+.header-logo[data-ready][data-state='mark'] .header-logo__a {
+  transition:
+    translate 280ms var(--logo-anticipate),
+    opacity 170ms var(--logo-in) 290ms,
+    scale 170ms var(--logo-in) 290ms,
+    filter 170ms var(--logo-in) 290ms;
+}
+.header-logo[data-ready][data-state='mark'] .header-logo__mark {
+  transition:
+    opacity 200ms ease-out 350ms,
+    filter 260ms ease-out 350ms,
+    scale 620ms var(--logo-spring) 350ms;
+}
+
+/* Vuelta a "word" (arriba de todo): sale el isologo, vuelve la A y las letras se despliegan desde ella. */
+.header-logo[data-ready][data-state='word'] .header-logo__mark {
+  transition:
+    opacity 160ms var(--logo-in),
+    filter 160ms var(--logo-in),
+    scale 180ms var(--logo-in);
+}
+.header-logo[data-ready][data-state='word'] .header-logo__a {
+  transition:
+    opacity 180ms ease-out 110ms,
+    filter 220ms ease-out 110ms,
+    scale 560ms var(--logo-spring) 110ms,
+    translate 600ms var(--logo-spring) 190ms;
+}
+.header-logo[data-ready][data-state='word'] .header-logo__letter {
+  transition:
+    translate 600ms var(--logo-spring) calc(var(--i) * var(--logo-stagger) + 190ms),
+    opacity 140ms ease-out calc(var(--i) * var(--logo-stagger) + 190ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-logo[data-ready] .header-logo__a,
+  .header-logo[data-ready] .header-logo__letter,
+  .header-logo[data-ready] .header-logo__mark {
+    transition: opacity 150ms linear !important;
+    filter: none !important;
+  }
+}
+
+/* Galería de marcas (home): retícula 8 × 4 a pantalla completa, ver BrandGallery.tsx. */
+.brand-gallery__cross {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(17, 16, 14, 0.3);
+}
+.brand-gallery__cell {
+  container-type: size;
+  outline: none;
+}
+@media (max-width: 1023px) {
+  .brand-gallery__cell {
+    border-top: 1px solid var(--alcohn-line);
+  }
+}
+/* Celular: 3 columnas (24 marcas = 8 filas justas). */
+@media (max-width: 767px) {
+  .brand-gallery__cell:not(:nth-of-type(3n)) {
+    border-right: 1px solid var(--alcohn-line);
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  .brand-gallery__cell:nth-of-type(odd) {
+    border-right: 0;
+  }
+  .brand-gallery__cell:not(:nth-of-type(4n)) {
+    border-right: 1px solid var(--alcohn-line);
+  }
+}
+/* Celular: cada celda alterna entre dos marcas (fundido), escalonado por celda. */
+@media (max-width: 767px) {
+  .brand-gallery__main,
+  .brand-gallery__alt {
+    animation: brand-swap 12s ease-in-out infinite;
+    animation-delay: calc(var(--i, 0) * 0.35s);
+  }
+  .brand-gallery__alt {
+    animation-name: brand-swap-alt;
+  }
+}
+@keyframes brand-swap {
+  0%, 42% { opacity: 1; }
+  50%, 92% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes brand-swap-alt {
+  0%, 42% { opacity: 0; }
+  50%, 92% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-gallery__main,
+  .brand-gallery__alt {
+    animation: none;
+  }
+  .brand-gallery__alt {
+    display: none;
+  }
+}
+/* Logo por área óptica: el mismo "peso" para logos anchos y compactos, con tope de ancho y alto. */
+.brand-gallery__logo {
+  width: min(68cqw, calc(34cqmin * var(--sqar)), calc(36cqh * var(--ar)));
+  height: auto;
+  filter: brightness(0);
+  opacity: 0.74;
+  transition: opacity 0.5s ease, transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), filter 0.5s ease;
+}
+.brand-gallery__label {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 12px;
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(17, 16, 14, 0.42);
+  transition: color 0.4s ease, opacity 0.4s ease;
+}
+.brand-gallery__name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.brand-gallery__use {
+  margin-left: auto;
+  white-space: nowrap;
+  color: #8a5a2b;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.brand-gallery__photo {
+  opacity: 0;
+  transform: scale(1.06);
+  transition: opacity 0.55s ease, transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.brand-gallery__cell:has(.brand-gallery__photo)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0) 45%);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.brand-gallery__cell:has(.brand-gallery__photo) .brand-gallery__label {
+  z-index: 1;
+}
+@media (hover: hover) {
+  .brand-gallery__cell:hover .brand-gallery__logo,
+  .brand-gallery__cell:focus-visible .brand-gallery__logo {
+    opacity: 0.95;
+    transform: scale(1.04);
+  }
+  .brand-gallery__cell:hover .brand-gallery__use,
+  .brand-gallery__cell:focus-visible .brand-gallery__use {
+    opacity: 1;
+    transform: none;
+  }
+  .brand-gallery__cell:hover .brand-gallery__label {
+    color: rgba(17, 16, 14, 0.72);
+  }
+  /* Con foto: la foto llena la celda, el logo se va y el rótulo pasa a blanco. */
+  .brand-gallery__cell:hover .brand-gallery__photo,
+  .brand-gallery__cell:focus-visible .brand-gallery__photo {
+    opacity: 1;
+    transform: none;
+  }
+  .brand-gallery__cell:hover:has(.brand-gallery__photo)::after,
+  .brand-gallery__cell:focus-visible:has(.brand-gallery__photo)::after {
+    opacity: 1;
+  }
+  .brand-gallery__cell:hover:has(.brand-gallery__photo) .brand-gallery__logo {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  .brand-gallery__cell:hover:has(.brand-gallery__photo) .brand-gallery__label,
+  .brand-gallery__cell:hover:has(.brand-gallery__photo) .brand-gallery__use {
+    color: #fff;
+  }
+}
+/* Entrada: las obras aparecen de a una desde el título hacia afuera. */
+@media (prefers-reduced-motion: no-preference) {
+  .brand-gallery[data-in='false'] .brand-gallery__cell > div,
+  .brand-gallery[data-in='false'] .brand-gallery__label {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  .brand-gallery__cell > div,
+  .brand-gallery__cell > .brand-gallery__label {
+    transition: opacity 0.9s ease var(--d, 0ms), transform 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) var(--d, 0ms), color 0.4s ease;
+  }
+}
+
+.process-title__accent {
+  color: inherit;
+}
+
+/* Entrada en desktop: composición en diagonal sobre la hoja (la ubica layoutIntro). El título usa
+   el mismo estilo que los títulos de la web (Inter semibold, tracking-tight, interlínea 1,06). */
+.process-intro {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  color: #11100e;
+}
+.process-intro > * {
+  position: absolute;
+  opacity: 0;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+.process-intro[data-active='true'] > * {
+  opacity: 1;
+}
+.process-intro[data-active='false'] .process-intro__title {
+  transform: translateY(14px);
+}
+.process-intro[data-active='false'] .process-intro__copy {
+  transform: translateY(-14px);
+}
+.process-intro__eyebrow,
+.process-intro__corner {
+  font-family: var(--font-mono), ui-monospace, Menlo, monospace;
+  text-transform: uppercase;
+}
+.process-intro__eyebrow {
+  margin-bottom: 0.9rem;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #8a5a2b;
+}
+.process-intro__h {
+  font-size: var(--intro-size, 3rem);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+}
+.process-intro__accent {
+  color: #8a5a2b;
+}
+.process-intro__copy {
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: rgba(17, 16, 14, 0.74);
+}
+.process-intro__corner {
+  font-size: 10px;
+  line-height: 18px;
+  letter-spacing: 0.16em;
+  color: rgba(17, 16, 14, 0.5);
+  white-space: nowrap;
+}
+.process-intro__hint {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.process-intro__hint .process-scroll-hint {
+  border-color: rgba(17, 16, 14, 0.5);
+}
+.process-intro__hint .process-scroll-hint::after {
+  background: #8a5a2b;
+}
+@media (min-width: 1024px) {
+  .process-card[data-step='intro'] {
+    display: none;
+  }
+}
+
+/* Celular: cada tarjeta con su propio alto, apoyada abajo (antes todas medían lo que la más alta y
+   quedaba un vacío debajo del texto). */
+@media (max-width: 1023px) {
+  .process-card {
+    height: auto;
+    align-self: end;
+  }
+  /* 04: sin caja; los sellos en dos columnas sobre el fondo. */
+  .process-card[data-step='stamp'] {
+    background: transparent;
+    border-color: transparent;
+    padding-inline: 0;
+  }
+  /* Cierre: sin caja; el título y los botones van encerrados en el mat (caja sin líneas, con las
+     cruces alrededor) y a una fila del marco. La posición y el sangrado los calcula snapBoxes. */
+  .process-card[data-step='final'] {
+    --dy: var(--final-dy-m, 0px);
+    background: transparent;
+    border-color: transparent;
+    padding: 0 var(--final-pad-m, 1.1rem);
+  }
+  .process-card[data-step='final'] .process-title {
+    font-size: 1.6rem;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+  }
+}
+
+/* 04 en celular: los cuatro sellos en dos columnas. */
+.process-seals-m {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.1rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #e2b27a;
+}
+.process-seals-m .process-seal__mark {
+  width: 54px;
+  height: 54px;
+  margin-bottom: 0.55rem;
+}
+.process-seals-m .process-seal__title {
+  font-size: 0.98rem;
+}
+.process-seals-m .process-seal__copy {
+  font-size: 0.76rem;
+  max-width: none;
+}
+
+/* 04 en desktop: sin tarjeta; lo cuentan los sellos de la columna izquierda. */
+@media (min-width: 1024px) {
+  .process-card[data-step='stamp'] {
+    display: none;
+  }
+}
+
+/* Garantía de por vida en celular: una línea dentro de la tarjeta, sin caja. */
+.process-warranty {
+  margin-top: 1rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.7);
+}
+.process-warranty__title {
+  font-weight: 700;
+  color: #f0c48e;
+}
+
+/* Garantía en desktop: contraste de bronce (anillo con texto y el isologo), como los que se
+   estampan en las piezas. Debajo de la tarjeta del 04, en la franja inferior de la columna derecha. */
+.process-seal {
+  position: absolute;
+  z-index: 4;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #e2b27a;
+  pointer-events: none;
+}
+/* Cada sello ocupa 2 filas de la grilla (--seal-row) y entra escalonado. */
+.process-seal__item {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  height: var(--seal-row, 112px);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+[data-step='stamp'][data-card='on'] .process-seal__item {
+  opacity: 1;
+  transform: none;
+}
+.process-seal__mark {
+  width: min(96px, calc(var(--seal-row, 112px) * 0.82));
+  height: min(96px, calc(var(--seal-row, 112px) * 0.82));
+  flex: none;
+  overflow: visible;
+}
+.process-seal__line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+.process-seal__text {
+  fill: currentColor;
+  font-family: var(--font-mono), ui-monospace, Menlo, monospace;
+  font-size: 9px;
+  font-weight: 600;
+}
+.process-seal__ring {
+  transform-origin: 60px 60px;
+  animation: process-seal-turn 40s linear infinite;
+}
+.process-seal__logo {
+  fill: currentColor;
+}
+@keyframes process-seal-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.process-seal__title {
+  font-size: 1.2rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: #f3cf9f;
+}
+.process-seal__copy {
+  margin-top: 0.3rem;
+  max-width: 34ch;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+/* Señal de arrastre: platina de giro con graduación (como el gizmo de un programa 3D). */
+.process-gizmo {
+  position: absolute;
+  z-index: 5;
+  color: #f0c48e;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.process-gizmo[data-on='true'] {
+  opacity: 1;
+}
+.process-gizmo__arc {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 0.9;
+  vector-effect: non-scaling-stroke;
+}
+.process-gizmo__arc--back {
+  stroke-dasharray: 2 4;
+  opacity: 0.35;
+}
+.process-gizmo__tick {
+  stroke: currentColor;
+  stroke-width: 0.9;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.7;
+}
+.process-gizmo__arrow {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.process-gizmo__dot {
+  fill: #fff;
+}
+.process-gizmo__label {
+  fill: currentColor;
+  font-family: var(--font-mono), ui-monospace, Menlo, monospace;
+  font-size: 5.2px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+@media (prefers-reduced-motion: reduce) {
+  .process-seal__ring {
+    animation: none;
+  }
+}
+
+/* Cierre: tira de materiales. El del centro (k = 0) se ve entero; los vecinos quedan rectos, más
+   chicos y oscurecidos (no transparentes: la grilla del mat no se ve a través). Al elegir uno, la tira
+   se corre hasta él. Cada material es un enlace a su ficha: el del centro lleva a comprar, los de
+   los costados giran la tira. El oscurecido va en la foto (--b, --sat), no en el enlace: así el
+   nombre y el cartel se leen enteros. --inv compensa la escala del vecino para que el nombre mida
+   siempre lo mismo. */
+.process-leather {
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+}
+.process-leather[data-deck='on'] {
+  pointer-events: auto;
+  /* El gesto vertical sigue scrolleando la página; el horizontal recorre la tira. */
+  touch-action: pan-y;
+}
+.process-leather__img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  user-select: none;
+  opacity: 0;
+  z-index: 0;
+  transform: scale(0.9);
+  --b: 1;
+  --sat: 1;
+  --inv: 1;
+  transition: transform 0.9s cubic-bezier(0.22, 0.75, 0.2, 1), opacity 0.6s ease;
+}
+.process-leather__img > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(var(--b)) saturate(var(--sat));
+  transition: filter 0.6s ease;
+}
+.process-leather__img[data-slot='0'] {
+  opacity: 1;
+  z-index: 3;
+  transform: none;
+}
+.process-leather[data-deck='on'] .process-leather__img {
+  cursor: pointer;
+}
+.process-leather[data-deck='on'] .process-leather__img[data-slot='1'],
+.process-leather[data-deck='on'] .process-leather__img[data-slot='-1'] {
+  opacity: 1;
+  z-index: 2;
+  --b: 0.38;
+  --sat: 0.7;
+  --inv: 1.47;
+}
+.process-leather[data-deck='on'] .process-leather__img[data-slot='1'] {
+  transform: translateX(var(--tx)) scale(0.68);
+}
+.process-leather[data-deck='on'] .process-leather__img[data-slot='-1'] {
+  transform: translateX(var(--tx)) scale(0.68);
+}
+.process-leather[data-deck='on'] .process-leather__img[data-slot='2'],
+.process-leather[data-deck='on'] .process-leather__img[data-slot='-2'] {
+  opacity: 1;
+  z-index: 1;
+  --b: 0.22;
+  --sat: 0.6;
+  --inv: 1.82;
+}
+.process-leather[data-deck='on'] .process-leather__img[data-slot='2'] {
+  transform: translateX(var(--tx)) scale(0.55);
+}
+.process-leather[data-deck='on'] .process-leather__img[data-slot='-2'] {
+  transform: translateX(var(--tx)) scale(0.55);
+}
+.process-leather__img[data-slot='out'] {
+  transition: transform 0.9s cubic-bezier(0.22, 0.75, 0.2, 1), opacity 0.2s ease;
+}
+
+/* Nombre del material (vecinos): arriba de la foto, chico, en gris; aparece al pasar el cursor. */
+.process-leather__name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 10px * var(--inv));
+  text-align: center;
+  font-family: var(--font-mono), ui-monospace, Menlo, monospace;
+  font-size: calc(11px * var(--inv));
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.55);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(calc(4px * var(--inv)));
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: none;
+}
+/* Cartel de compra (material elegido): al pasar el cursor, abajo al centro de la foto. */
+.process-leather__buy {
+  position: absolute;
+  left: 50%;
+  bottom: 7%;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.1rem;
+  background: #fff;
+  color: #11100e;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  transition: opacity 0.3s ease, transform 0.3s ease, background-color 0.2s ease;
+  pointer-events: none;
+}
+.process-leather__buy svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+
+/* Al pasar el cursor, el material se ilumina, crece y se desliza hacia el centro: la tira insinúa
+   el giro que hace al elegirlo (los de la derecha van hacia la izquierda y al revés). */
+@media (hover: hover) {
+  .process-leather[data-deck='on'] .process-leather__img[data-slot='0']:hover .process-leather__buy {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  .process-leather[data-deck='on'] .process-leather__img:not([data-slot='0']):hover .process-leather__name {
+    opacity: 1;
+    transform: none;
+  }
+  .process-leather[data-deck='on'] .process-leather__img[data-slot='1']:hover,
+  .process-leather[data-deck='on'] .process-leather__img[data-slot='-1']:hover,
+  .process-leather[data-deck='on'] .process-leather__img[data-slot='2']:hover,
+  .process-leather[data-deck='on'] .process-leather__img[data-slot='-2']:hover {
+    transition: transform 0.7s cubic-bezier(0.22, 0.75, 0.2, 1), opacity 0.6s ease;
+  }
+  .process-leather[data-deck='on'] .process-leather__img[data-slot='1']:hover {
+    transform: translateX(var(--txh)) scale(0.74);
+    --b: 0.72;
+    --sat: 0.92;
+    --inv: 1.35;
+  }
+  .process-leather[data-deck='on'] .process-leather__img[data-slot='-1']:hover {
+    transform: translateX(var(--txh)) scale(0.74);
+    --b: 0.72;
+    --sat: 0.92;
+    --inv: 1.35;
+  }
+  .process-leather[data-deck='on'] .process-leather__img[data-slot='2']:hover {
+    transform: translateX(var(--txh)) scale(0.6);
+    --b: 0.48;
+    --sat: 0.8;
+    --inv: 1.67;
+  }
+  .process-leather[data-deck='on'] .process-leather__img[data-slot='-2']:hover {
+    transform: translateX(var(--txh)) scale(0.6);
+    --b: 0.48;
+    --sat: 0.8;
+    --inv: 1.67;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .process-leather__img {
+    transition: opacity 0.3s ease;
+  }
+}
+
+/* Celular: sin hover. El cartel de compra se ve siempre en el material elegido. */
+/* Botón de compra del cierre en celular: debajo del material. */
+.process-closing__buy {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  background: #fff;
+  color: #11100e;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.process-closing__buy svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.process-closing[data-on='true'] .process-closing__buy {
+  pointer-events: auto;
+}
+@media (max-width: 1023px) {
+  .process-leather__buy {
+    padding: 0.55rem 0.85rem;
+    font-size: 11px;
+  }
+  .process-closing__corner {
+    display: none;
+  }
+  .process-closing .process-closing__name {
+    min-width: 0;
+    font-size: 1.75rem;
+  }
+  .process-closing .process-closing__tech {
+    margin-top: 0.35rem;
+    font-size: 10px;
+  }
+  .process-closing .process-closing__note {
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+  /* Sin flechas: se cambia deslizando la tira o tocando un vecino (quedan para teclado). */
+  .process-leather[data-deck='on'] .process-leather__img[data-slot='0'] .process-leather__buy {
+    display: none;
+  }
+}
+
+/* Enlace de compra para teclado y lector de pantalla (la tira es solo para mouse). */
+.process-closing__sr-buy {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.process-closing__sr-buy:focus-visible {
+  position: static;
+  display: inline-block;
+  width: auto;
+  height: auto;
+  clip: auto;
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.9rem;
+  background: #fff;
+  color: #11100e;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  pointer-events: auto;
+}
+.process-closing[data-on='true'] .process-closing__sr-buy {
+  pointer-events: auto;
+}
+
+/* Textos del cierre (desktop): nombre del material arriba, nota abajo, esquinas. */
+.process-closing {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  color: #fff;
+}
+.process-closing__title,
+.process-closing__note,
+.process-closing__corner {
+  position: absolute;
+}
+.process-closing__title {
+  text-align: center;
+}
+.process-closing__eyebrow,
+.process-closing__tech,
+.process-closing__corner {
+  font-family: var(--font-mono), ui-monospace, Menlo, monospace;
+  text-transform: uppercase;
+}
+.process-closing__eyebrow {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: rgba(255, 255, 255, 0.5);
+}
+.process-closing__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+}
+.process-closing__name {
+  min-width: 9ch;
+  font-size: 3.25rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+/* Las flechas no se ven (se elige tocando la tira); quedan para teclado y lector de pantalla. */
+.process-closing__arrow {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  opacity: 0;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.8);
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+.process-closing__arrow:first-child {
+  right: calc(100% + 1rem);
+}
+.process-closing__arrow:last-child {
+  left: calc(100% + 1rem);
+}
+.process-closing__arrow:focus-visible {
+  opacity: 1;
+}
+.process-closing__arrow:hover {
+  border-color: #f0c48e;
+  color: #f0c48e;
+}
+.process-closing__arrow svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.process-closing[data-on='true'] .process-closing__arrow {
+  pointer-events: auto;
+}
+.process-closing__tech {
+  margin-top: 0.55rem;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  color: #f0c48e;
+}
+.process-closing__note {
+  text-align: center;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.7);
+}
+.process-closing__corner {
+  font-size: 10px;
+  line-height: 18px;
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.46);
+  white-space: nowrap;
+}
+
+/* El texto del cierre (título y botones) va abajo a la izquierda, apoyado en la última línea. */
+@media (min-width: 1024px) {
+  .process-card[data-step='final'] {
+    --dy: var(--final-dy, 0px);
+    padding: 0;
+  }
+  .process-card[data-step='final'] .process-title {
+    font-size: clamp(2.1rem, 2.3vw, 2.6rem);
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+  }
+}
+
+.process-materials__chip {
+  flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  padding: 0.4rem 0.6rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+  white-space: nowrap;
+}
+.process-materials__chip[data-active='true'] {
+  border-color: #f0c48e;
+  color: #f0c48e;
 }

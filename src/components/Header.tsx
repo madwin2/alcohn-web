@@ -9,9 +9,7 @@ import ActionButton from './ActionButton';
 import CartButton from './cart/CartButton';
 import MarketSwitcher from './market/MarketSwitcher';
 import ScrollProgressBar from './ScrollProgressBar';
-
-const logoLinkClassName =
-  'font-semibold uppercase tracking-[0.14em] text-white hover:text-neutral-300 transition-colors';
+import HeaderLogo from './HeaderLogo';
 
 const navItems = [
   { href: '/productos', label: 'Productos' },
@@ -54,7 +52,7 @@ export default function Header() {
 
   return (
     <header className="atelier-header relative text-white sticky top-0 z-50">
-      <div className="container mx-auto px-4 md:px-8">
+      <div className="w-full px-5">
         <div className="grid h-14 grid-cols-[2.75rem_1fr_2.75rem] items-center lg:hidden">
           <button
             type="button"
@@ -72,29 +70,17 @@ export default function Header() {
             </svg>
           </button>
 
-          <Link
-            href={homeHref}
-            onClick={closeMenu}
-            className={`${logoLinkClassName} justify-self-center text-sm`}
-          >
-            ALCOHN
-          </Link>
+          <HeaderLogo href={homeHref} onClick={closeMenu} align="center" className="justify-self-center" />
 
           <div className="justify-self-end">
             <CartButton />
           </div>
         </div>
 
-        <div className="hidden h-16 items-center justify-between gap-3 lg:flex">
-          <Link
-            href={homeHref}
-            onClick={closeMenu}
-            className={`${logoLinkClassName} flex-shrink-0 text-sm`}
-          >
-            ALCOHN
-          </Link>
+        <div className="hidden h-16 grid-cols-[1fr_auto_1fr] items-center gap-4 lg:grid xl:gap-6">
+          <HeaderLogo href={homeHref} onClick={closeMenu} className="justify-self-start" />
 
-          <nav className="flex gap-6 xl:gap-8">
+          <nav className="flex justify-center gap-4 whitespace-nowrap xl:gap-8">
             {navItems.map((item) => (
               <Link
                 key={item.href}
@@ -112,13 +98,13 @@ export default function Header() {
             </Link>
           </nav>
 
-          <div className="flex items-center gap-3">
-            <MarketSwitcher />
+          <div className="flex items-center justify-self-end gap-3">
+            <MarketSwitcher variant="compact" />
             <CartButton />
             <ActionButton
               href={designHref}
               variant="secondary"
-              className="bg-white text-neutral-900 border-white hover:border-[var(--alcohn-bronze)] hover:bg-[var(--alcohn-paper)] text-xs px-4"
+              className="h-11 whitespace-nowrap bg-white text-neutral-900 border-white hover:border-[var(--alcohn-bronze)] hover:bg-[var(--alcohn-paper)] text-xs px-4"
             >
               Diseñar sello
             </ActionButton>
@@ -140,7 +126,7 @@ export default function Header() {
           className="lg:hidden absolute left-0 right-0 top-14 z-50 border-t border-neutral-800 bg-[rgba(17,16,14,0.98)] shadow-[0_20px_50px_rgba(0,0,0,0.45)]"
           aria-label="Navegacion mobile"
         >
-          <div className="container mx-auto px-4 py-4 space-y-1">
+          <div className="w-full px-5 py-4 space-y-1">
             <Link
               href={designHref}
               onClick={closeMenu}

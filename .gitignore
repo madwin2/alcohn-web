@@ -37,3 +37,9 @@ Credenciales open pay.md
 *.tsbuildinfo
 next-env.d.ts
 
+
+# Segundo servidor de desarrollo (scripts/dev-alt.mjs)
+/.next-alt/
+/.next-preview/
+/.next-preview2/
+/.next-buildcheck/

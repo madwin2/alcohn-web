@@ -1,6 +1,17 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Permite levantar un segundo servidor de desarrollo sin pisar el .next del primero.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   reactStrictMode: true,
+  // Permite levantar un segundo servidor de desarrollo sin pisar la carpeta `.next` del principal.
+  ...(process.env.NEXT_DIST_DIR ? { distDir: process.env.NEXT_DIST_DIR } : {}),
+  experimental: {
+    // Las fotos y texturas de las muestras se leen del disco en el servidor: van con la función.
+    outputFileTracingIncludes: {
+      '/api/mockups/generate': ['./public/mockup-scenes/**/*', './public/mockup-textures/**/*'],
+      '/api/mockups/product': ['./public/mockup-scenes/**/*'],
+    },
+  },
   async redirects() {
     return [
       {

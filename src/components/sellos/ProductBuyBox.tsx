@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useCart } from '@/contexts/CartContext';
 import { trackEvent } from '@/lib/analytics/client';
@@ -13,36 +13,10 @@ import {
   stampCategoryVariantLabel,
   type StampSizeCategoryKey,
 } from '@/lib/stampSizeCategories';
-import { createMockupSolicitud, uploadMockupImage } from '@/lib/supabase/mockupApiClient';
 import { wizardStampProcess, type WizardMaterial } from '@/data/stampUseCases';
 import GuaranteeNote from '@/components/GuaranteeNote';
-
-type Measure = { ancho: number; largo: number };
-type CategoryQuote = {
-  key: StampSizeCategoryKey;
-  price: number;
-  transferPrice: number;
-  measures: Measure[];
-};
-
-/**
- * Respaldo si el cotizador no responde (sin red / Supabase caído). Mismos valores que el
- * catálogo al 10/11/2026; el checkout igual re-cotiza en el servidor antes de cobrar.
- */
-const FALLBACK_QUOTES: Record<StampSizeCategoryKey, CategoryQuote> = {
-  chico: { key: 'chico', transferPrice: 76000, price: 87400, measures: [{ ancho: 3, largo: 2 }, { ancho: 2.5, largo: 2.5 }, { ancho: 4, largo: 2 }, { ancho: 8, largo: 1 }] },
-  mediano: { key: 'mediano', transferPrice: 91500, price: 105225, measures: [{ ancho: 3, largo: 3 }, { ancho: 5, largo: 3 }, { ancho: 4, largo: 4 }, { ancho: 5, largo: 4 }] },
-  grande: { key: 'grande', transferPrice: 113000, price: 129950, measures: [{ ancho: 6, largo: 4 }, { ancho: 7, largo: 4 }, { ancho: 8, largo: 3 }, { ancho: 8, largo: 4 }] },
-};
-
-const MAX_LOGO_BYTES = 12 * 1024 * 1024;
-const MAX_LOGO_SIDE_PX = 1800;
-
-type LogoState =
-  | { status: 'none' }
-  | { status: 'uploading'; name: string; preview: string }
-  | { status: 'ready'; name: string; preview: string; solicitudId: string }
-  | { status: 'error'; message: string };
+import SizeScale from '@/components/sellos/SizeScale';
+import { useCategoryQuotes, useFichaLogoUpload, type Measure } from '@/components/sellos/productBuyHooks';
 
 interface ProductBuyBoxProps {
   usoSlug: string;
@@ -54,90 +28,6 @@ interface ProductBuyBoxProps {
   designHref: string;
   /** Especificaciones (material, profundidad): se muestran plegadas. */
   specs?: ReactNode;
-}
-
-function readFileAsDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
-
-/** Achica fotos grandes del celular antes de subirlas (el logo no necesita 4000 px). */
-async function prepareLogoDataUrl(file: File): Promise<string> {
-  const dataUrl = await readFileAsDataUrl(file);
-  if (file.type === 'image/svg+xml' || !file.type.startsWith('image/')) return dataUrl;
-  const img = new Image();
-  await new Promise<void>((resolve, reject) => {
-    img.onload = () => resolve();
-    img.onerror = () => reject(new Error('No pudimos leer la imagen.'));
-    img.src = dataUrl;
-  });
-  const longest = Math.max(img.naturalWidth, img.naturalHeight);
-  if (longest <= MAX_LOGO_SIDE_PX && file.size < 2.5 * 1024 * 1024) return dataUrl;
-  const scale = MAX_LOGO_SIDE_PX / longest;
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(img.naturalWidth * Math.min(1, scale));
-  canvas.height = Math.round(img.naturalHeight * Math.min(1, scale));
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return dataUrl;
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  return canvas.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.9);
-}
-
-/** Dibujo a escala: la medida más grande del tamaño al lado de una tarjeta (8,5 × 5,4 cm). */
-function SizeScale({ measure }: { measure: Measure }) {
-  const card = { w: 8.56, h: 5.4 };
-  const w = Math.max(measure.ancho, measure.largo);
-  const h = Math.min(measure.ancho, measure.largo);
-  const pad = 0.6;
-  const totalW = card.w + pad + w;
-  const totalH = Math.max(card.h, h);
-  const unit = 100 / totalW;
-  return (
-    <svg
-      viewBox={`0 0 100 ${totalH * unit + 8}`}
-      className="h-auto w-full max-w-[260px]"
-      role="img"
-      aria-label={`Sello de hasta ${formatMeasureCm(w, h)} al lado de una tarjeta de crédito`}
-    >
-      <rect
-        x={0.5}
-        y={(totalH - card.h) * unit + 0.5}
-        width={card.w * unit - 1}
-        height={card.h * unit - 1}
-        rx={2}
-        fill="none"
-        stroke="#a3a3a3"
-        strokeDasharray="2 1.5"
-        strokeWidth={0.6}
-      />
-      <text x={(card.w * unit) / 2} y={totalH * unit + 6} textAnchor="middle" fontSize={4} fill="#737373">
-        tarjeta
-      </text>
-      <rect
-        x={(card.w + pad) * unit}
-        y={(totalH - h) * unit}
-        width={w * unit}
-        height={h * unit}
-        fill="#b8844f"
-        fillOpacity={0.25}
-        stroke="#8a5f33"
-        strokeWidth={0.8}
-      />
-      <text
-        x={(card.w + pad + w / 2) * unit}
-        y={totalH * unit + 6}
-        textAnchor="middle"
-        fontSize={4}
-        fill="#404040"
-      >
-        {formatMeasureCm(w, h)}
-      </text>
-    </svg>
-  );
 }
 
 /**
@@ -154,32 +44,13 @@ export default function ProductBuyBox({
   specs,
 }: ProductBuyBoxProps) {
   const { addItem } = useCart();
-  const [quotes, setQuotes] = useState<Record<StampSizeCategoryKey, CategoryQuote>>(FALLBACK_QUOTES);
+  const quotes = useCategoryQuotes();
   const [category, setCategory] = useState<StampSizeCategoryKey>('chico');
   const [showMeasures, setShowMeasures] = useState(false);
   const [qty, setQty] = useState(1);
-  const [logo, setLogo] = useState<LogoState>({ status: 'none' });
+  const { logo, upload, clear: clearLogo } = useFichaLogoUpload({ usoSlug, buyMaterial });
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const uploadSeq = useRef(0);
   const measuresId = useId();
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/cotizador/categorias')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { categories?: CategoryQuote[] } | null) => {
-        if (cancelled || !data?.categories?.length) return;
-        const next = { ...FALLBACK_QUOTES };
-        for (const c of data.categories) {
-          if (c.price > 0 && c.transferPrice > 0 && next[c.key]) next[c.key] = c;
-        }
-        setQuotes(next);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const selected = quotes[category];
   const selectedMeta = STAMP_SIZE_CATEGORIES.find((c) => c.key === category)!;
@@ -188,40 +59,10 @@ export default function ProductBuyBox({
     null
   );
 
-  const handleLogoChange = async (e: ChangeEvent<HTMLInputElement>) => {
+  const handleLogoChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file) return;
-    if (file.size > MAX_LOGO_BYTES) {
-      setLogo({ status: 'error', message: 'El archivo es muy pesado (máximo 12 MB).' });
-      return;
-    }
-    const seq = ++uploadSeq.current;
-    try {
-      const dataUrl = await prepareLogoDataUrl(file);
-      const preview = file.type.startsWith('image/') ? dataUrl : '';
-      setLogo({ status: 'uploading', name: file.name, preview });
-      const { id } = await createMockupSolicitud({
-        material: buyMaterial,
-        metadata_web: { origen: 'ficha_producto', uso_slug: usoSlug },
-      });
-      await uploadMockupImage(id, 'logo_original', dataUrl);
-      if (seq !== uploadSeq.current) return;
-      setLogo({ status: 'ready', name: file.name, preview, solicitudId: id });
-      void trackEvent('ficha_logo_subido', { metadata: { uso: usoSlug } });
-    } catch (err) {
-      console.error('[ficha] subir logo', err);
-      if (seq !== uploadSeq.current) return;
-      setLogo({
-        status: 'error',
-        message: 'No pudimos subir el logo. Podés comprar igual y mandarlo por WhatsApp.',
-      });
-    }
-  };
-
-  const clearLogo = () => {
-    uploadSeq.current += 1;
-    setLogo({ status: 'none' });
+    if (file) void upload(file);
   };
 
   const handleAdd = () => {

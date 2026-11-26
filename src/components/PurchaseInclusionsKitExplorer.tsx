@@ -18,7 +18,7 @@ export interface KitIllustration {
   alt: string;
 }
 
-const SELLO_KIT_ILLUSTRATION: KitIllustration = {
+export const SELLO_KIT_ILLUSTRATION: KitIllustration = {
   baseSrc: KIT_ILLUSTRATION_SRC,
   overlays: {
     0: '/images/sello/kit-sello-pieza-01-cabezal.png',

@@ -11,6 +11,8 @@ export interface MobileOverlayCarouselItem {
   href?: string;
   caption?: { label: string; title: string };
   overlay?: ReactNode;
+  /** Capa encima de la foto que no cambia la proporción (a diferencia de `overlay`). */
+  cover?: ReactNode;
 }
 
 interface MobileOverlayCarouselProps {
@@ -82,6 +84,7 @@ export default function MobileOverlayCarousel({
                 sizes="100vw"
                 className="object-cover"
               />
+              {item.cover}
               {item.overlay && (
                 <>
                   <div className="mobile-story-media-gradient" />

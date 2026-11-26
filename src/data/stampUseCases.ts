@@ -43,6 +43,8 @@ export interface StampUseCase {
   usageGuideSlug?: string;
   /** false: landing solo para búsquedas; no aparece en la grilla de materiales ni en el generador. */
   listed?: boolean;
+  /** Ficha de producto: qué es el sello y cómo se usa en este material (2-3 líneas). */
+  productSummary?: string;
 }
 
 const STAMP_PRICE_FROM_ARS: Record<WizardMaterial, number> = {
@@ -85,6 +87,8 @@ export const stampUseCases: StampUseCase[] = [
     productImage: '/images/clientes/cliente-elpicahueso-02.webp',
     productAlt: 'Producto de madera marcado con sello personalizado',
     searchIntent: 'Sello de Bronce',
+    productSummary:
+      'Sello de bronce macizo, mecanizado en CNC con tu logo. Se calienta a fuego directo y deja en la madera una marca oscura, nítida e imborrable. Para tablas, cajas, muebles y piezas de carpintería.',
     applications: ['Tablas de asado', 'Cajas de madera', 'Mangos de cuchillo', 'Muebles', 'Objetos torneados'],
     recommendedSizes: [
       { label: 'Piezas chicas', size: '25x25mm a 35x35mm', copy: 'Para mangos, etiquetas pequeñas y objetos con poca superficie plana.' },
@@ -138,6 +142,8 @@ export const stampUseCases: StampUseCase[] = [
     productImage: '/images/clientes/cliente-gorila-02.webp',
     productAlt: 'Producto de cuero marcado con sello personalizado',
     searchIntent: 'Sello para cuero',
+    productSummary:
+      'Sello de bronce macizo, mecanizado en CNC con tu logo. Se usa en frío con remachadora o caliente a fuego directo, y deja en el cuero y el PU una marca precisa en bajorrelieve. Para billeteras, carteras, vainas, materas y etiquetas.',
     applications: ['Billeteras', 'Carteras', 'Vainas de cuchillo', 'Materas', 'Etiquetas', 'Accesorios de cuero'],
     recommendedSizes: [
       { label: 'Etiquetas y billeteras', size: '20x20mm a 35x35mm', copy: 'Ideal para piezas chicas o marcas discretas.' },
@@ -192,6 +198,8 @@ export const stampUseCases: StampUseCase[] = [
     productImage: '/images/ceramica/sello-ceramica-aplicado-01.webp',
     productAlt: 'Cerámica marcada con sello personalizado',
     searchIntent: 'Sello para cerámica',
+    productSummary:
+      'Sello de bronce macizo, mecanizado en CNC con tu logo. Se presiona sobre la pieza en crudo, antes de la cocción, y deja una marca precisa en bajorrelieve. Para piezas de autor, placas y objetos decorativos.',
     applications: ['Piezas en crudo', 'Placas', 'Objetos decorativos', 'Cerámica de autor', 'Souvenirs'],
     recommendedSizes: [
       { label: 'Firma chica', size: '20x20mm a 30x30mm', copy: 'Para bases, laterales y piezas pequeñas.' },
@@ -240,6 +248,8 @@ export const stampUseCases: StampUseCase[] = [
     productImage: '/images/jabon/sello-jabon-aplicado-01.webp',
     productAlt: 'Jabón artesanal marcado con sello personalizado',
     searchIntent: 'Sello para jabón artesanal',
+    productSummary:
+      'Sello de bronce macizo, mecanizado en CNC con tu logo. Se presiona a mano con el mango y deja una marca limpia en bajorrelieve. Para jabones artesanales, velas blandas y cosmética natural.',
     applications: ['Jabones artesanales', 'Cosmética natural', 'Velas blandas', 'Souvenirs', 'Regalos corporativos'],
     recommendedSizes: [
       { label: 'Jabón chico', size: '20x20mm a 30x30mm', copy: 'Para piezas pequeñas o logos simples.' },
@@ -279,6 +289,8 @@ export const stampUseCases: StampUseCase[] = [
     productImage: '/images/clientes/cliente-monk-02.webp',
     productAlt: 'Packaging marcado con sello personalizado',
     searchIntent: 'Sello para packaging',
+    productSummary:
+      'Sello de bronce macizo, mecanizado en CNC con tu logo. En frío con una prensa deja un bajorrelieve limpio; caliente a fuego directo, una marca oscura. Para cajas de cartón, etiquetas, bolsas y papel grueso.',
     applications: ['Cajas de cartón', 'Etiquetas', 'Bolsas de papel', 'Cartón', 'Papel grueso', 'Envoltorios'],
     recommendedSizes: [
       { label: 'Etiqueta chica', size: '25x25mm a 35x35mm', copy: 'Para tags, cierres y sellos secundarios.' },
@@ -340,6 +352,8 @@ export const stampUseCases: StampUseCase[] = [
     productImage: '/images/lacre/sello-lacre-aplicado-01.webp',
     productAlt: 'Lacre marcado con sello personalizado',
     searchIntent: 'Sello para lacre',
+    productSummary:
+      'Sello de bronce macizo, mecanizado en CNC con tu logo. Se apoya sobre la cera recién volcada y, al secar, deja tu marca en relieve. Para cierres, invitaciones, packaging y regalos.',
     applications: ['Invitaciones', 'Cierres de packaging', 'Sobres', 'Regalos', 'Ediciones especiales'],
     recommendedSizes: [
       { label: 'Detalle fino', size: '20x20mm a 25x25mm', copy: 'Para sobres chicos o cierres discretos.' },
@@ -380,6 +394,8 @@ export const stampUseCases: StampUseCase[] = [
     productImage: '/images/carousel/hielo.webp',
     productAlt: 'Hielo marcado con sello personalizado',
     searchIntent: 'Sello para hielo',
+    productSummary:
+      'Sello de bronce macizo, mecanizado en CNC con tu logo y corte de contorno. Se calienta con agua caliente, se apoya unos segundos y deja la marca grabada en el hielo. Para bares, coctelería y eventos.',
     applications: ['Bares', 'Coctelería', 'Eventos', 'Hoteles', 'Experiencias gastronómicas'],
     recommendedSizes: [
       { label: 'Hielo chico', size: '20x20mm a 30x30mm', copy: 'Para cubos y marcas simples.' },
@@ -422,6 +438,8 @@ export const stampUseCases: StampUseCase[] = [
     productImage: '/images/pan/sello-pan-hamburguesa-01.webp',
     productAlt: 'Pan marcado con sello personalizado',
     searchIntent: 'Sello para pan',
+    productSummary:
+      'Sello de bronce macizo, mecanizado en CNC con tu logo y corte de contorno. Se calienta a fuego directo y deja en el pan una marca oscura y legible. Para panes, tapas y productos gastronómicos.',
     applications: ['Panes', 'Hamburguesas', 'Tapas', 'Masas', 'Eventos gastronómicos'],
     recommendedSizes: [
       { label: 'Producto chico', size: '25x25mm a 35x35mm', copy: 'Para panes chicos, tapas o piezas individuales.' },
@@ -473,6 +491,8 @@ export const stampUseCases: StampUseCase[] = [
     productImage: '/images/carousel/fruta.webp',
     productAlt: 'Fruta marcada con sello personalizado',
     searchIntent: 'Sello para fruta',
+    productSummary:
+      'Sello de bronce macizo, mecanizado en CNC con tu logo y corte de contorno. Se calienta con agua caliente o fuego suave y marca cítricos y frutas en segundos. Para bares, cocktails y eventos.',
     applications: ['Cítricos', 'Decoración de cocktails', 'Bares', 'Eventos', 'Activaciones de marca'],
     recommendedSizes: [
       { label: 'Rodajas chicas', size: '15x15mm a 25x25mm', copy: 'Para cítricos pequeños y detalles discretos.' },
@@ -515,6 +535,8 @@ export const stampUseCases: StampUseCase[] = [
     productImage: '/images/lacre/sello-lacre-detalle-03.webp',
     productAlt: 'Sello de bronce para chocolate, el mismo que se usa para lacre',
     searchIntent: 'Sello para chocolate y alfajores',
+    productSummary:
+      'Sello de bronce macizo, mecanizado en CNC con tu logo. Es el mismo sello que fabricamos para lacre. Para chocolates, bombones, alfajores y tabletas.',
     applications: ['Bombones', 'Tabletas', 'Alfajores', 'Cajas de regalo', 'Ediciones especiales'],
     recommendedSizes: [
       { label: 'Bombón', size: '20x20mm a 25x25mm', copy: 'Para piezas chicas o un detalle discreto.' },
@@ -559,6 +581,8 @@ export const stampUseCases: StampUseCase[] = [
     productImage: '/images/mail/madera-sello-redondo.jpg',
     productAlt: 'Sello de bronce para marcar colmenas',
     searchIntent: 'Sello para colmenas RENAPA',
+    productSummary:
+      'Sello de bronce macizo, mecanizado en CNC con tu logo. Se calienta a fuego directo y deja en cajones y alzas una marca oscura y legible, con el diseño que se usa para RENAPA.',
     applications: ['Cajones de colmena', 'Alzas', 'Tapas', 'Núcleos'],
     recommendedSizes: [
       {

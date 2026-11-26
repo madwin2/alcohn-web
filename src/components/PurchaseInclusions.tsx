@@ -128,6 +128,8 @@ const defaultItems: Record<InclusionVariant, InclusionItem[]> = {
   ],
 };
 
+export const PERSONALIZED_STAMP_INCLUSIONS = defaultItems.personalizado;
+
 export function buildStandardStampInclusions(designTitle: string): InclusionItem[] {
   const [first, ...rest] = defaultItems.personalizado;
   return [
