@@ -63,6 +63,27 @@ Paid Social trae el 75 % de las sesiones (1.853) con 20 s de interacción media 
 - "Duplicada sin canónica" bajó de 4 a 1. Indexadas: 117. Sin indexar: 84 (29 son redirecciones, que es normal).
 - "AI Assistant" en GA4: 25 sesiones (antes 19), con 1,5 min de interacción.
 
+## ✅ Correcciones del 26/11 (noche)
+
+- **Feed por URL pública:** `/feeds/google-merchant-products.tsv` y `-cl/-pe/-co/-mx.tsv` se generan desde los datos de la web (`src/lib/merchantFeed.ts`, ruta `src/app/feeds/[file]/route.ts`). Probado en local: responde 200, y un nombre inexistente da 404. **Está en el commit local `2411fae`, todavía sin push.**
+- **Escudos fuera del feed:** se excluye la colección `futbol` (Boca, River, Independiente, Racing, Central, Newell's, AFA). El feed AR queda con 21 productos. En la web siguen a la venta.
+- **Feed AR subido a mano a Merchant Center** (fuente `google-merchant-products.tsv`): pasó de 1 a 22 productos (21 nuevos + 1 viejo que Merchant vence en 3 días).
+- **Soft 404:** `/sellos/estandar/<inexistente>` ahora devuelve 404 (`notFound()` en el layout). Probado en local con user-agent de Googlebot: `madera-nudos` da 404 y `mate` da 200. Entra en el mismo commit.
+- **Search Console:** se inició la validación de "Error de redirección" (7 URLs). Antes verifiqué que las 7 redirigen en un salto a una página 200.
+- **Merchant Center:**
+  - Desvinculadas las cuentas de Google Ads canceladas 983-698-7507 y 750-141-1778. Queda solo 413-654-6460.
+  - GA4 quedó vinculado con Merchant Center, con etiquetado automático.
+  - Atención al cliente cargada: `https://www.alcohnsellos.com/contacto`, el email y el WhatsApp de la web, con chat en directo.
+- **No se cargó** el umbral de envío gratis: Merchant pide un monto y la regla real es por cantidad (3 sellos).
+
+### Para después del push
+1. Hacer push (deploy) y comprobar que `https://www.alcohnsellos.com/feeds/google-merchant-products.tsv` responde con 21 productos.
+2. En Merchant Center, pasar la fuente `google-merchant-products.tsv` a **fetch programado diario** con esa URL y crear las fuentes CL/PE/CO/MX con sus URLs.
+3. En Search Console, validar la corrección de los soft 404 / 404 una vez publicado.
+4. Borrar los 2 productos "Añadidos en Merchant Center" (cuero y madera, con la URL que no coincide): el feed ya los cubre (`sello-para-cuero`, `sello-para-madera`).
+5. Los escudos siguen apareciendo como "encontrados por Google" (rastreo de la web). Para sacarlos del todo, excluir esas URLs del rastreo de Merchant o agregar una regla de exclusión.
+6. Hay una integración **Nuvemshop** vinculada a Merchant Center ("Gestión de los datos de producto"). Si ya no se usa, desvincularla.
+
 ## Notas
 - Los conectores de GA4 y Google Ads de Claude tienen el token vencido: hay que reautorizarlos para consultarlos sin el navegador.
 - En Chrome, GA4/Search Console abren con la cuenta fundascorteza; los datos están en `authuser=1` (alcohn.cnc).
