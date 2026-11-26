@@ -1,0 +1,68 @@
+# Seguimiento de plataformas — 26/11/2026
+
+Comparación contra la auditoría del 11/11 (`docs/auditoria-plataformas-2026-11-11.md`).
+Períodos: **antes** = 29/10–11/11 · **después** = 12/11–25/11 (Search Console: 30/10–11/11 vs 12/11–24/11, por el retraso de datos).
+
+Revisado: GA4 (propiedad Alcohn Sellos), Search Console, Merchant Center, Meta Events Manager (dataset Alcohn Web Sale) y la tabla `ordenes` de Supabase.
+No revisado: Google Ads (el conector tiene el token vencido; las campañas estaban pausadas).
+
+## Resumen
+
+| | Antes | Después | |
+|---|---|---|---|
+| GA4 sesiones | 1.875 | 2.477 | +32 % |
+| GA4 usuarios | 1.470 | 2.266 | +54 % |
+| GA4 % de sesiones con interacción | 46,0 % | 55,0 % | mejor |
+| GA4 compras (`purchase`) | 0 | 9 · $1.135.075 | ✅ ahora mide |
+| GA4 `mockup_generado` | 6 | 134 | ✅ ahora mide |
+| GA4 `click_whatsapp` | 5 | 45 | ✅ ahora mide |
+| GA4 tráfico "Unassigned" | 215 sesiones | 5 | ✅ resuelto |
+| Ventas web pagadas (Supabase) | 12 (9 transf. + 3 tarjeta) · $1,15 M | 12 (5 transf. + 6 tarjeta + 1 internacional) · $1,28 M + USD 219 | estable |
+| Pagos con tarjeta (Openpay) aprobados | 3 | 6 | ✅ mejoró |
+| Openpay "pendiente" | 8 | 4 | mejoró |
+| Search Console clics | 115 | 131 | +14 % |
+| Search Console impresiones | 3.230 | 4.010 | +24 % |
+| Search Console CTR / posición | 3,6 % / 6,6 | 3,3 % / 6,9 | igual |
+| Merchant Center productos | 46 | 54 (52 aprobados, 2 disp. limitada, 0 rechazados) | mejor |
+| Merchant Center clics (28 días) | — | 326 (+39,9 %) | mejor |
+| Meta: compras en Alcohn Web Sale | 0 desde ~1/11 | 29 en 28 días, última hace 1 día | ✅ resuelto |
+
+## ✅ Lo que se arregló y funciona
+
+1. **GA4 mide compras.** 9 compras en 14 días por $1.135.075. Contra Supabase (~12 ventas web pagadas en el mismo período) GA4 capta ~75 %. Es razonable: algunas compras se pagan días después de la visita o sin cookie de GA4.
+2. **GA4 mide mockups y clics a WhatsApp** (etiquetas GTM v9/v10).
+3. **"Unassigned" bajó de 215 a 5 sesiones**: el tráfico ahora se atribuye bien a su canal.
+4. **Meta recibe compras en el dataset web** (Comprar: 29 eventos, activo). La campaña web ya puede usar compras.
+5. **`__missing_event` de Meta**: sin actividad hace 19 días, ya no se dispara.
+6. **Openpay**: se duplicaron los pagos con tarjeta aprobados (3 → 6) y bajaron los pendientes.
+
+## 🔴 Pendientes importantes
+
+### A. GA4: `click_whatsapp` y `mockup_generado` no eran eventos clave
+En Administrar → Eventos solo figuraban como clave `purchase`, `close_convert_lead` y `qualify_lead`. Los eventos clave del período = 9 (solo compras).
+- ✅ **Resuelto 26/11:** marcados como eventos clave en GA4. Cuentan desde hoy en adelante (no es retroactivo).
+
+### B. Meta: la campaña sigue optimizando a "Iniciar pago"
+"Iniciar pago" es el único evento usado por un conjunto de anuncios (278 eventos). "Comprar" (29) no lo usa ninguno. Ahora que las compras llegan, conviene evaluar optimizar a Comprar. Con ~29 compras/mes queda por debajo de las ~50/semana que Meta recomienda para salir de aprendizaje. Una alternativa es una conversión personalizada o "Agregar al carrito" como paso intermedio.
+- Calidad de coincidencia de **Comprar: 5,4/10** (la más baja). Meta avisa de **baja cobertura de `fbc`** en la API de conversiones: guardar `_fbc`/`fbclid` en la orden (como ya se hace con el id de GA4) y mandarlo desde el servidor.
+
+### C. Tráfico pago con baja conversión
+Paid Social trae el 75 % de las sesiones (1.853) con 20 s de interacción media y 0,27 % de compra. Organic Social convierte 1,17 % y Organic Search 0,58 %, con 1+ minuto de interacción. Es lo que más mueve las ventas: revisar público/creativos o la página de destino del tráfico de Instagram.
+
+## 🟠 Sin cambios desde el 11/11
+
+- **Merchant Center, feed**: `google-merchant-products.tsv` sigue con 1 producto, subido el 11/06, y marcado "Requiere actualización". 51 de 54 productos los sigue infiriendo Google. `/feeds/google-merchant-products.tsv` da 404 en la web, así que todavía no existe la fuente programada.
+- **Merchant Center**: calidad de tienda MX/AR/CL con "Faltan señales"; sin seguimiento de eventos clave (vincular GA4); sin promociones; canales de atención sin validar; "varias cuentas de Google Ads vinculadas" (las 2 canceladas siguen).
+- **Search Console, "Error de redirección" (7)**: la validación sigue en "No iniciada". Apretar *Validar corrección*.
+- **Soft 404 en diseños estándar**: `/sellos/estandar/madera-nudos` sigue respondiendo **200**. Falta `notFound()` en `src/app/sellos/estandar/[slug]`.
+- **Escudos de clubes en el feed**: sin revisar cambios.
+
+## 🟡 SEO: tendencia
+
+- Las impresiones suben (+24 %) y la posición se mantiene cerca de 7. Los clics de marca bajaron un poco (alcohn sellos 15 → 8), pero aparecen clics en genéricas que antes tenían 0: "sellos para cuero personalizados", "cuños personalizados", "sellos para pan", "sello caliente para pan", "sello de hamburguesas".
+- "Duplicada sin canónica" bajó de 4 a 1. Indexadas: 117. Sin indexar: 84 (29 son redirecciones, que es normal).
+- "AI Assistant" en GA4: 25 sesiones (antes 19), con 1,5 min de interacción.
+
+## Notas
+- Los conectores de GA4 y Google Ads de Claude tienen el token vencido: hay que reautorizarlos para consultarlos sin el navegador.
+- En Chrome, GA4/Search Console abren con la cuenta fundascorteza; los datos están en `authuser=1` (alcohn.cnc).

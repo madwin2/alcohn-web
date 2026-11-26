@@ -1,5 +1,14 @@
 # Feed para Google Merchant Center
 
+## URLs públicas (fuente programada)
+
+La web publica los feeds, generados en cada deploy desde `src/lib/merchantFeed.ts`:
+
+- `https://www.alcohnsellos.com/feeds/google-merchant-products.tsv` (Argentina, ARS)
+- `https://www.alcohnsellos.com/feeds/google-merchant-products-{cl,pe,co,mx}.tsv`
+
+En Merchant Center, cada fuente debería ser **"Fetch programado" diario** con esa URL, así no hace falta subir archivos a mano. Los escudos de clubes y AFA (colección `futbol`) se excluyen del feed por ser marcas registradas; siguen a la venta en la web.
+
 ## Argentina
 
 Archivo listo para subir: **`feeds/google-merchant-products.tsv`**.

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { getStandardDesignBySlug } from '@/lib/catalog';
 import { buildBreadcrumbJsonLd, buildProductJsonLd, createPageMetadata } from '@/lib/seo';
 
@@ -39,8 +40,9 @@ export function generateMetadata({ params }: LayoutProps): Metadata {
 export default function StandardDesignLayout({ children, params }: LayoutProps) {
   const design = getStandardDesignBySlug(params.slug);
 
+  // Diseño inexistente: 404 real (antes respondía 200 con "no encontrado" = soft 404 en Search Console).
   if (!design) {
-    return children;
+    notFound();
   }
 
   const canonical = `/sellos/estandar/${design.slug}`;
