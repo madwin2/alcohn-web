@@ -163,7 +163,7 @@ export async function syncWizardMockupPreview(
   mockupId: string,
   material: WizardMaterial,
   mockupDataUrl: string,
-  cotizacion?: { size: string; price?: number; approximateSizeKey?: string }
+  cotizacion?: { size: string; price?: number; approximateSizeKey?: string } | WizardMedidasCotizacionJson
 ): Promise<void> {
   try {
     const kinds = mockupKindsForMaterial(material);

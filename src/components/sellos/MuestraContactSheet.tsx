@@ -31,12 +31,15 @@ export default function MuestraContactSheet({
   onSubmit,
   logoPreview,
   materialLabel,
+  uploadFailed = false,
 }: {
   open: boolean;
   onClose: () => void;
   onSubmit: (contact: MuestraContact) => void;
   logoPreview: string;
   materialLabel: string;
+  /** El logo no se pudo subir: la muestra la armamos a mano con sus datos. */
+  uploadFailed?: boolean;
 }) {
   const id = useId();
   const [form, setForm] = useState<MuestraContact>({ nombre: '', telefono: '', email: '' });
@@ -101,10 +104,17 @@ export default function MuestraContactSheet({
               <img src={logoPreview} alt="Tu logo" className="max-h-full max-w-full object-contain" />
             </div>
           ) : null}
-          <p className="text-[15px] leading-snug text-neutral-800">
-            <strong className="font-semibold text-neutral-950">Para ver la muestra gratis, dejanos estos datos.</strong>{' '}
-            En unos segundos ves cómo queda tu logo grabado en {materialLabel}.
-          </p>
+          {uploadFailed ? (
+            <p className="text-[15px] leading-snug text-neutral-800">
+              <strong className="font-semibold text-neutral-950">No pudimos subir tu logo desde acá.</strong>{' '}
+              Dejanos tus datos y te escribimos por WhatsApp para armar tu muestra gratis en {materialLabel}.
+            </p>
+          ) : (
+            <p className="text-[15px] leading-snug text-neutral-800">
+              <strong className="font-semibold text-neutral-950">Para ver la muestra gratis, dejanos estos datos.</strong>{' '}
+              En unos segundos ves cómo queda tu logo grabado en {materialLabel}.
+            </p>
+          )}
         </div>
 
         <form onSubmit={submit} noValidate className="mt-7 space-y-4">
@@ -121,7 +131,7 @@ export default function MuestraContactSheet({
             type="submit"
             className="mt-2 flex h-14 w-full items-center justify-center gap-2.5 bg-neutral-950 text-[12.5px] font-semibold uppercase tracking-[0.1em] text-white hover:bg-neutral-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2"
           >
-            Ver mi muestra gratis
+            {uploadFailed ? 'Enviar mis datos' : 'Ver mi muestra gratis'}
             <svg aria-hidden viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.7}>
               <path d="M4 10h12M11 5l5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
             </svg>

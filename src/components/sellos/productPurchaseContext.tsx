@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, useContext, useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { syncWizardMedidasCotizacion, type WizardMedidasCotizacionJson } from '@/lib/wizardSupabaseSync';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { useCart } from '@/contexts/CartContext';
@@ -139,7 +140,10 @@ export function ProductPurchaseProvider({
   const [custom, setCustom] = useState<CustomState>({ status: 'idle' });
   const [qty, setQtyState] = useState(1);
   const { logo, upload, clear: clearUpload } = useFichaLogoUpload({ usoSlug, buyMaterial });
-  const { muestra, reset: resetMuestra, requestContact, generate } = useFichaMuestra({ usoSlug, buyMaterial });
+  const { muestra, reset: resetMuestra, requestContact, generate, saveContactOnly } = useFichaMuestra({
+    usoSlug,
+    buyMaterial,
+  });
   const [contactOpen, setContactOpen] = useState(false);
   const [sheetHost, setSheetHost] = useState<HTMLElement | null>(null);
   // Con logo, la celda de medida pasa a ser una barra con la proporción del logo.
@@ -170,25 +174,71 @@ export function ProductPurchaseProvider({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readySolicitudId]);
 
+  // El logo no se pudo guardar (servidor caído): igual se piden los datos para no perder el lead.
+  const uploadFailed = logo.status === 'error' && logo.uploadFailed === true;
+  useEffect(() => {
+    if (!uploadFailed) return;
+    requestContact();
+    setContactOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uploadFailed]);
+
   const clearLogo = () => {
     clearUpload();
     resetMuestra();
     setContactOpen(false);
   };
 
+  const quote = selection ? quotes[selection.category] : null;
+
+  /** Medida y precio elegidos, con el mismo formato que guarda el wizard en la solicitud. */
+  const medidas: WizardMedidasCotizacionJson | null =
+    selection && quote
+      ? {
+          size: `${categoryName(selection.category)} · ${formatMeasureCm(selection.measure.ancho, selection.measure.largo)}`,
+          medidaExacta: `${Math.round(selection.measure.ancho * 10)}×${Math.round(selection.measure.largo * 10)}mm`,
+          approximateSizeKey:
+            selection.category === 'chico' ? 'pequeño' : selection.category === 'mediano' ? 'medio' : 'grande',
+          precio: quote.price,
+          precio_transferencia: quote.transferPrice,
+          customSize: {
+            width: Math.round(selection.measure.ancho * 10),
+            height: Math.round(selection.measure.largo * 10),
+          },
+          tipo: 'catalogo',
+        }
+      : null;
+  const medidasRef = useRef(medidas);
+  medidasRef.current = medidas;
+
+  // Con el logo ya guardado, la medida que elige queda en la solicitud (la barra se mueve seguido:
+  // se guarda cuando se queda quieta).
+  const medidasKey = medidas ? `${medidas.medidaExacta}-${medidas.precio_transferencia}` : '';
+  useEffect(() => {
+    if (!readySolicitudId || !medidasRef.current) return;
+    const t = window.setTimeout(() => {
+      if (medidasRef.current) void syncWizardMedidasCotizacion(readySolicitudId, medidasRef.current);
+    }, 1200);
+    return () => window.clearTimeout(t);
+  }, [readySolicitudId, medidasKey]);
+
   const submitMuestraContact = (contact: MuestraContact) => {
-    if (logo.status !== 'ready') return;
     setContactOpen(false);
+    if (logo.status === 'error' && logo.uploadFailed) {
+      void saveContactOnly(contact);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (logo.status !== 'ready') return;
     const measureMm = selection
       ? { widthMm: Math.round(selection.measure.ancho * 10), heightMm: Math.round(selection.measure.largo * 10) }
       : null;
-    void generate(logo, contact, measureMm);
+    void generate(logo, contact, measureMm, () => medidasRef.current);
     // La muestra aparece como primera foto: se sube para que la vea enseguida.
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   const pickerId = useId();
 
-  const quote = selection ? quotes[selection.category] : null;
   const priceFrom = Math.min(...STAMP_SIZE_CATEGORIES.map((c) => quotes[c.key].transferPrice));
   const unitPrice = quote?.transferPrice ?? priceFrom;
 
@@ -307,7 +357,7 @@ export function ProductPurchaseProvider({
     clearLogo,
     muestra,
     openMuestraContact: () => {
-      if (logo.status === 'ready') setContactOpen(true);
+      if (logo.status === 'ready' || uploadFailed) setContactOpen(true);
     },
     needsMeasure,
     pickerId,
@@ -336,6 +386,7 @@ export function ProductPurchaseProvider({
         onSubmit={submitMuestraContact}
         logoPreview={logo.status === 'ready' ? logo.preview : ''}
         materialLabel={materialLabel}
+        uploadFailed={uploadFailed}
       />
 
       <PanelSheet

@@ -22,6 +22,7 @@ import {
   syncWizardLogos,
   syncWizardMockupContact,
   syncWizardMockupPreview,
+  type WizardMedidasCotizacionJson,
 } from '@/lib/wizardSupabaseSync';
 
 export type Measure = { ancho: number; largo: number };
@@ -103,7 +104,8 @@ export type LogoState =
       /** Ancho / alto del dibujo (sin el fondo); null si no se pudo medir (PDF). */
       aspect: number | null;
     }
-  | { status: 'error'; message: string };
+  /** `uploadFailed`: el archivo no se pudo guardar (servidor); igual se le piden los datos. */
+  | { status: 'error'; message: string; uploadFailed?: boolean };
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -147,29 +149,44 @@ export function useFichaLogoUpload({ usoSlug, buyMaterial }: { usoSlug: string; 
       return;
     }
     const seq = ++uploadSeq.current;
+    let dataUrl: string;
     try {
-      const dataUrl = await prepareLogoDataUrl(file);
-      const preview = file.type.startsWith('image/') ? dataUrl : '';
-      setLogo({ status: 'uploading', name: file.name, preview });
-      const { id } = await createMockupSolicitud({
-        material: buyMaterial,
-        metadata_web: { origen: 'ficha_producto', uso_slug: usoSlug },
-      });
-      const [aspect] = await Promise.all([
-        preview ? measureLogoContentAspectRatioFromDataUrl(dataUrl).catch(() => null) : Promise.resolve(null),
-        uploadMockupImage(id, 'logo_original', dataUrl),
-      ]);
-      if (seq !== uploadSeq.current) return;
-      setLogo({ status: 'ready', name: file.name, preview, solicitudId: id, dataUrl, aspect });
-      void trackEvent('ficha_logo_subido', { metadata: { uso: usoSlug } });
+      dataUrl = await prepareLogoDataUrl(file);
     } catch (err) {
-      console.error('[ficha] subir logo', err);
+      console.error('[ficha] leer logo', err);
       if (seq !== uploadSeq.current) return;
-      setLogo({
-        status: 'error',
-        message: 'No pudimos subir el logo. Podés comprar igual y mandarlo por WhatsApp.',
-      });
+      setLogo({ status: 'error', message: 'No pudimos leer el archivo. Probá con otra imagen o un PDF.' });
+      return;
     }
+    const preview = file.type.startsWith('image/') ? dataUrl : '';
+    setLogo({ status: 'uploading', name: file.name, preview });
+    // Un reintento: un corte de red momentáneo no debería costar el lead.
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const { id } = await createMockupSolicitud({
+          material: buyMaterial,
+          metadata_web: { origen: 'ficha_producto', uso_slug: usoSlug },
+          web_session_id: getOrCreateWebSessionId(),
+        });
+        const [aspect] = await Promise.all([
+          preview ? measureLogoContentAspectRatioFromDataUrl(dataUrl).catch(() => null) : Promise.resolve(null),
+          uploadMockupImage(id, 'logo_original', dataUrl),
+        ]);
+        if (seq !== uploadSeq.current) return;
+        setLogo({ status: 'ready', name: file.name, preview, solicitudId: id, dataUrl, aspect });
+        void trackEvent('ficha_logo_subido', { metadata: { uso: usoSlug } });
+        return;
+      } catch (err) {
+        console.error(`[ficha] subir logo (intento ${attempt})`, err);
+        if (seq !== uploadSeq.current) return;
+      }
+    }
+    setLogo({
+      status: 'error',
+      uploadFailed: true,
+      message: 'No pudimos subir el logo. Podés comprar igual y mandarlo por WhatsApp.',
+    });
+    void trackEvent('ficha_logo_error', { metadata: { uso: usoSlug } });
   };
 
   const clear = () => {
@@ -217,7 +234,9 @@ export function useFichaMuestra({ usoSlug, buyMaterial }: { usoSlug: string; buy
   const generate = async (
     logo: Extract<LogoState, { status: 'ready' }>,
     contact: MuestraContact,
-    measureMm: { widthMm: number; heightMm: number } | null
+    measureMm: { widthMm: number; heightMm: number } | null,
+    /** Medida y precio elegidos al momento de guardar la muestra (pueden cambiar mientras se genera). */
+    getMedidas: () => WizardMedidasCotizacionJson | null
   ) => {
     const seq = ++runSeq.current;
     const alive = () => seq === runSeq.current;
@@ -297,7 +316,7 @@ export function useFichaMuestra({ usoSlug, buyMaterial }: { usoSlug: string; buy
       if (!result.success || !result.mockupUrl) throw new Error('No se pudo generar la muestra.');
       if (!alive()) return;
       setMuestra({ status: 'ready', url: result.mockupUrl, thumbnailUrl: result.thumbnailUrl || result.mockupUrl });
-      void syncWizardMockupPreview(mid, buyMaterial, result.mockupUrl, { size });
+      void syncWizardMockupPreview(mid, buyMaterial, result.mockupUrl, getMedidas() ?? { size });
       void trackEvent('ficha_muestra_generada', { metadata: { uso: usoSlug, optimizado: finalLogo !== original } });
     } catch (err) {
       console.error('[ficha] generar muestra', err);
@@ -306,7 +325,19 @@ export function useFichaMuestra({ usoSlug, buyMaterial }: { usoSlug: string; buy
     }
   };
 
-  return { muestra, reset, requestContact, generate };
+  /**
+   * El logo no se pudo subir: igual se guarda el cliente (como hace el wizard) y la muestra se
+   * arma a mano por WhatsApp.
+   */
+  const saveContactOnly = async (contact: MuestraContact) => {
+    runSeq.current += 1;
+    saveCheckoutPrefill({ nombre: contact.nombre, whatsapp: contact.telefono, email: contact.email });
+    await syncWizardContact(contact.nombre, contact.telefono, contact.email, getOrCreateWebSessionId(), null);
+    void trackEvent('ficha_contacto_sin_logo', { metadata: { uso: usoSlug } });
+    setMuestra({ status: 'manual' });
+  };
+
+  return { muestra, reset, requestContact, generate, saveContactOnly };
 }
 
 function muestraMaterialLabel(material: WizardMaterial): string {
