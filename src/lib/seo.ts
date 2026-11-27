@@ -270,6 +270,8 @@ export type ProductJsonLdInput = {
   sku?: string;
   category?: string;
   price?: number;
+  /** Rango de precios públicos ARS (ej. abecedarios: varios juegos y tamaños). Reemplaza a `price`. */
+  priceRange?: { low: number; high: number; offerCount: number };
   market?: MarketCode;
   additionalProperty?: Array<{ name: string; value: string }>;
   aggregateRating?: { ratingValue: number; reviewCount: number };
@@ -366,7 +368,21 @@ export function buildProductJsonLd(input: ProductJsonLdInput) {
     }));
   }
 
-  if (input.price != null) {
+  if (input.priceRange) {
+    const toMarket = (ars: number) =>
+      market === 'ar' ? Math.round(ars) : convertPublicArsToMarketPrice(ars, market);
+
+    product.offers = {
+      '@type': 'AggregateOffer',
+      priceCurrency: marketConfig.currency,
+      lowPrice: toMarket(input.priceRange.low),
+      highPrice: toMarket(input.priceRange.high),
+      offerCount: input.priceRange.offerCount,
+      availability: 'https://schema.org/InStock',
+      url: productPath,
+      seller: { '@id': ORGANIZATION_ID },
+    };
+  } else if (input.price != null) {
     const offerPrice =
       market === 'ar' ? input.price : convertPublicArsToMarketPrice(input.price, market);
 

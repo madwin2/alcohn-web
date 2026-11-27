@@ -1,3 +1,5 @@
+import { ABECEDARIO_COMPLETO_PRECIO_DESDE, ABECEDARIO_PRECIOS_DESDE } from '@/lib/abecedarioConfigurator';
+
 export type MaterialType = 'cuero' | 'madera' | 'ambos';
 export type ProductCategory = 'sello' | 'abecedario';
 
@@ -146,7 +148,8 @@ export const products: Product[] = [
       'Letras y números de bronce individuales para marcar textos en cuero y madera. Fabricación CNC.',
     description: 'Conjunto completo de letras individuales de bronce para marcar textos personalizados. Cada letra es un sello independiente, permitiendo máxima flexibilidad en la composición de textos.',
     category: 'abecedario',
-    price: { desde: 85000 },
+    // Precios reales en src/lib/abecedarioConfigurator.ts (getAbecedarioJuegos); esto es solo referencia.
+    price: { desde: ABECEDARIO_COMPLETO_PRECIO_DESDE },
     materials: ['ambos'],
     images: {
       default: '/images/sello/sello-personalizado-logo.webp',
@@ -172,7 +175,7 @@ export const products: Product[] = [
       'Números de bronce 0-9 para fechas y códigos en cuero y madera. Letras CNC, envío nacional.',
     description: 'Conjunto completo de números (0-9) individuales de bronce para marcar fechas, códigos y números de serie. Cada número es un sello independiente.',
     category: 'abecedario',
-    price: { desde: 35000 },
+    price: { desde: ABECEDARIO_PRECIOS_DESDE.numero },
     materials: ['ambos'],
     images: {
       default: '/images/sello/sello-personalizado-logo.webp',
@@ -183,7 +186,7 @@ export const products: Product[] = [
       material: 'Bronce de alta calidad',
       proceso: 'CNC alta precisión',
       profundidad: '3mm',
-      tiempoProduccion: '72hs hábiles',
+      tiempoProduccion: '10-14 días hábiles',
       incluye: ['Números 0-9', 'Caja organizadora', 'Guía de uso'],
       uso: 'Cuero y madera',
     },

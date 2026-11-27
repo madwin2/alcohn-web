@@ -1,5 +1,5 @@
 import { getAccessoryMinPrice } from '@/data/accessories';
-import { products } from '@/data/products';
+import { getAbecedarioPrecioDesdeLink } from '@/lib/abecedarioConfigurator';
 import { STANDARD_STAMP_PRICE_FROM_ARS } from '@/lib/catalog';
 
 /** Precio público "desde" para sellos personalizados con logo (referencia en web). */
@@ -17,10 +17,7 @@ export function getAccessoryMinPriceFrom(): number {
   return getAccessoryMinPrice();
 }
 
+/** Precio "desde" de abecedarios con tarjeta / link (mismo que muestra el configurador). */
 export function getAbecedarioMinPrice(): number {
-  const abecedarioPrices = products
-    .filter((product) => product.category === 'abecedario')
-    .map((product) => (typeof product.price === 'number' ? product.price : product.price.desde));
-
-  return Math.min(...abecedarioPrices);
+  return getAbecedarioPrecioDesdeLink();
 }

@@ -22,6 +22,9 @@ import { INSTALLMENTS_WITHOUT_INTEREST, TRANSFER_DISCOUNT_PERCENT } from '@/lib/
 import { FREE_SHIPPING_MIN_STAMPS } from '@/lib/shipping/freeShipping';
 import { getProductCarouselImages } from '@/lib/stampProductCarousel';
 
+/** Usos donde se marcan nombres o fechas variables: enlazan al abecedario desde las FAQ. */
+const USE_CASES_WITH_ABECEDARIO_LINK = new Set(['para-cuero', 'para-madera']);
+
 function LeadTimeBadges({ className = '' }: { className?: string }) {
   return (
     <ul className={`flex flex-wrap justify-between gap-x-6 gap-y-1.5 text-[13px] sm:gap-y-2 text-neutral-800 ${className}`}>
@@ -128,6 +131,18 @@ export default function StampProductPage({ useCase }: { useCase: StampUseCase })
               <p className="mt-0.5">{faq.answer}</p>
             </div>
           ))}
+          {USE_CASES_WITH_ABECEDARIO_LINK.has(useCase.slug) ? (
+            <div>
+              <p className="font-semibold text-neutral-900">¿Y si el texto cambia en cada pieza?</p>
+              <p className="mt-0.5">
+                Para nombres, fechas o códigos distintos en cada pieza conviene un{' '}
+                <Link href="/abecedarios" className="font-semibold text-neutral-900 underline underline-offset-4">
+                  abecedario de bronce
+                </Link>
+                : armás el texto en el soporte y lo marcás de una vez.
+              </p>
+            </div>
+          ) : null}
         </div>
       ),
     },

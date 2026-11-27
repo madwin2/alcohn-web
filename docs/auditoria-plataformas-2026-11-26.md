@@ -55,6 +55,20 @@ En Administrar → Eventos solo figuraban como clave `purchase`, `close_convert_
 ### C. Tráfico pago con baja conversión
 Paid Social trae el 75 % de las sesiones (1.853) con 20 s de interacción media y 0,27 % de compra. Organic Social convierte 1,17 % y Organic Search 0,58 %, con 1+ minuto de interacción. Es lo que más mueve las ventas: revisar público/creativos o la página de destino del tráfico de Instagram.
 
+### C.1 Recorrido pago vs. orgánico (eventos propios, `web_analytics_events`, 30/10–27/11)
+
+| Grupo | Entra a | Sesiones | Se van sin tocar nada | Llegan a subir el logo | Ven la muestra | Llegan al checkout |
+|---|---|---|---|---|---|---|
+| Anuncios Meta (`utm_medium=paid`) | `/buy` (100 %) | 4.089 | 64 % | 6,5 % | 5,0 % | 0,39 % (16) |
+| IG/FB sin pago | `/` home | 322 | 28 % | 15,5 % | 14,6 % | **4,97 % (16)** |
+| IG/FB sin pago | `/buy` | 80 | 1 % | 7,5 % | 7,5 % | 0 % |
+| Google/Bing | varias | 316 | — | — | — | ~1,6 % |
+
+- Con 12 veces menos visitas, el tráfico orgánico que entra al home llega al checkout la misma cantidad de veces que todo el tráfico pago. El orgánico que entra directo a `/buy` se comporta como el pago, lo que apunta a la página de entrada y no solo al tipo de público (con la salvedad de que es una muestra chica, 80 sesiones).
+- El 64 % del tráfico pago ve la primera pantalla del generador ("elegí material") y se va sin tocar nada.
+- Por origen del anuncio: Instagram, 3.158 sesiones y 16 checkouts. Facebook, 818 y 1. Audience Network, 113 y 0, con 85 % de rebote.
+- Propuesta: un test A/B en Meta con el mismo anuncio, una mitad a `/buy` y la otra al home o a la página del uso (`/sellos/para-…`), midiendo checkout y compra. Mientras tanto, sacar Audience Network.
+
 ## 🟠 Sin cambios desde el 11/11
 
 - **Merchant Center, feed**: `google-merchant-products.tsv` sigue con 1 producto, subido el 11/06, y marcado "Requiere actualización". 51 de 54 productos los sigue infiriendo Google. `/feeds/google-merchant-products.tsv` da 404 en la web, así que todavía no existe la fuente programada.

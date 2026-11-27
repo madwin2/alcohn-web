@@ -1,7 +1,20 @@
+import {
+  ABECEDARIO_FONTS,
+  ABECEDARIO_PROFUNDIDAD_MM,
+  ABECEDARIO_SOPORTE_UTIL_MM,
+  ABECEDARIO_TAMANOS_MM,
+} from '@/lib/abecedarioConfigurator';
+
 const ABECEDARIO_SPECS = [
   { label: 'Material', value: 'Bronce de alta calidad' },
   { label: 'Proceso', value: 'CNC alta precisión' },
-  { label: 'Profundidad', value: '3mm' },
+  { label: 'Profundidad', value: `${ABECEDARIO_PROFUNDIDAD_MM} mm de grabado` },
+  {
+    label: 'Alto de letra',
+    value: `${ABECEDARIO_TAMANOS_MM[0]} a ${ABECEDARIO_TAMANOS_MM[ABECEDARIO_TAMANOS_MM.length - 1]} mm`,
+  },
+  { label: 'Tipografías', value: `${ABECEDARIO_FONTS.length} a elección` },
+  { label: 'Soporte', value: `${ABECEDARIO_SOPORTE_UTIL_MM / 10} cm útiles` },
   { label: 'Uso', value: 'Cuero, madera, cerámica y packaging' },
   { label: 'Producción', value: '10-14 días hábiles' },
 ] as const;

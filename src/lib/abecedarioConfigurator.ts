@@ -86,6 +86,101 @@ export function getAbecedarioCompletoPrecio(tamanoMm: AbecedarioTamanoMm): numbe
 
 export const ABECEDARIO_COMPLETO_PRECIO_DESDE = getAbecedarioCompletoPrecio(3);
 
+/** Profundidad de grabado de cada letra (dato de taller). */
+export const ABECEDARIO_PROFUNDIDAD_MM = 3;
+
+/** Largo útil del soporte de bronce para alinear letras (dato de taller). */
+export const ABECEDARIO_SOPORTE_UTIL_MM = 90;
+
+/**
+ * Ancho medio de una mayúscula respecto de su alto, tomado de las métricas de Arial
+ * (ancho medio A-Z 0,677 em / alto de mayúscula 0,716 em ≈ 0,95).
+ * TODO: validar contra un soporte real; si las piezas de bronce son más anchas que la
+ * letra, la cantidad real que entra es menor.
+ */
+const ANCHO_MEDIO_MAYUSCULA_SOBRE_ALTO = 0.95;
+
+/** Cantidad aproximada de mayúsculas (Arial, sin espacios) que entran en una línea del soporte. */
+export function letrasAproxPorSoporte(tamanoMm: AbecedarioTamanoMm): number {
+  return Math.floor(ABECEDARIO_SOPORTE_UTIL_MM / (tamanoMm * ANCHO_MEDIO_MAYUSCULA_SOBRE_ALTO));
+}
+
+export type AbecedarioJuegoId = 'completo' | 'mayusculas' | 'minusculas' | 'numeros';
+
+export interface AbecedarioJuego {
+  id: AbecedarioJuegoId;
+  nombre: string;
+  detalle: string;
+  /** Precio de link de pago (tarjeta / cuotas) de 3 a 6 mm. */
+  link: number;
+  /** Precio por transferencia de 3 a 6 mm. */
+  transferencia: number;
+  /** Precio de link de pago de 7 a 10 mm (igual al anterior si no cambia con el tamaño). */
+  linkGrande: number;
+  transferenciaGrande: number;
+}
+
+/**
+ * Juegos que se pueden comprar tal cual en el configurador, con su precio real.
+ * Mayúsculas, minúsculas y números se cotizan como 1 juego + 1 soporte (modo personalizado).
+ * Es la única fuente para la tabla de precios de la página, el JSON-LD y el feed de Merchant.
+ */
+export function getAbecedarioJuegos(): AbecedarioJuego[] {
+  const chico = getAbecedarioPreciosTransferencia(3);
+  const grande = getAbecedarioPreciosTransferencia(7);
+  const chicoLink = getAbecedarioPrecios(3);
+  const grandeLink = getAbecedarioPrecios(7);
+
+  return [
+    {
+      id: 'completo',
+      nombre: 'Abecedario completo',
+      detalle: 'Mayúsculas A-Z, minúsculas a-z y números 0-9, con soporte, caja y mango',
+      link: getAbecedarioCompletoPrecio(3),
+      transferencia: getAbecedarioCompletoPrecioTransferencia(3),
+      linkGrande: getAbecedarioCompletoPrecio(7),
+      transferenciaGrande: getAbecedarioCompletoPrecioTransferencia(7),
+    },
+    {
+      id: 'mayusculas',
+      nombre: 'Mayúsculas A-Z',
+      detalle: '27 letras con Ñ, con soporte de bronce',
+      link: chicoLink.mayuscula + chicoLink.soporte,
+      transferencia: chico.mayuscula + chico.soporte,
+      linkGrande: grandeLink.mayuscula + grandeLink.soporte,
+      transferenciaGrande: grande.mayuscula + grande.soporte,
+    },
+    {
+      id: 'minusculas',
+      nombre: 'Minúsculas a-z',
+      detalle: '27 letras con ñ, con soporte de bronce',
+      link: chicoLink.minuscula + chicoLink.soporte,
+      transferencia: chico.minuscula + chico.soporte,
+      linkGrande: grandeLink.minuscula + grandeLink.soporte,
+      transferenciaGrande: grande.minuscula + grande.soporte,
+    },
+    {
+      id: 'numeros',
+      nombre: 'Números 0-9',
+      detalle: 'Para fechas, códigos y series, con soporte de bronce',
+      link: chicoLink.numero + chicoLink.soporte,
+      transferencia: chico.numero + chico.soporte,
+      linkGrande: grandeLink.numero + grandeLink.soporte,
+      transferenciaGrande: grande.numero + grande.soporte,
+    },
+  ];
+}
+
+/** Precio "desde" (link) más bajo que se puede comprar: un juego de números sin soporte. */
+export function getAbecedarioPrecioDesdeLink(): number {
+  return Math.min(ABECEDARIO_COMPLETO_PRECIO_DESDE, ABECEDARIO_PRECIOS_DESDE.numero);
+}
+
+/** Precio más alto de un juego (completo de 7 a 10 mm), para el rango del JSON-LD. */
+export function getAbecedarioPrecioMaximoLink(): number {
+  return Math.max(...getAbecedarioJuegos().map((juego) => juego.linkGrande));
+}
+
 export const ABECEDARIO_QTY_LIMITS = {
   mayuscula: { min: 0, max: 5 },
   minuscula: { min: 0, max: 5 },

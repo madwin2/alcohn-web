@@ -16,7 +16,15 @@ import { requireInternationalMarket } from '@/lib/markets/params';
 import { marketSeoDescription, marketSeoTitle } from '@/lib/markets/seo';
 import type { InternationalMarketCode } from '@/lib/markets/types';
 import { getAbecedarioMinPrice } from '@/lib/pricing';
-import { buildBreadcrumbJsonLd, createPageMetadata } from '@/lib/seo';
+import { buildBreadcrumbJsonLd, buildFaqJsonLd, createPageMetadata } from '@/lib/seo';
+import AbecedarioGuia from '@/components/abecedarios/AbecedarioGuia';
+import { getAbecedarioFaqs } from '@/data/abecedarioFaq';
+import {
+  ABECEDARIO_DESCRIPTION,
+  ABECEDARIO_OG_IMAGE,
+  ABECEDARIO_TITLE,
+  buildAbecedarioProductJsonLd,
+} from '@/lib/abecedarioSeo';
 import { localizeTree } from '@/lib/markets/localizeTree';
 import type { MarketCode } from '@/lib/markets/types';
 
@@ -24,17 +32,15 @@ type PageParams = {
   params: { market: string };
 };
 
-const ABECEDARIOS_TITLE = 'Abecedarios de bronce personalizados | Letras y números CNC | Alcohn';
-const ABECEDARIOS_DESCRIPTION =
-  'Letras y números de bronce individuales para marcar textos en cuero y madera. Fabricación CNC en Argentina.';
 
 export function generateMetadata({ params }: PageParams): Metadata {
   const market = requireInternationalMarket(params.market);
 
   return createPageMetadata({
-    title: marketSeoTitle(ABECEDARIOS_TITLE, market),
-    description: marketSeoDescription(ABECEDARIOS_DESCRIPTION, market),
+    title: marketSeoTitle(ABECEDARIO_TITLE, market),
+    description: marketSeoDescription(ABECEDARIO_DESCRIPTION, market),
     path: '/abecedarios',
+    image: ABECEDARIO_OG_IMAGE,
     market,
   });
 }
@@ -48,6 +54,9 @@ function InternationalAbecedariosPageContent({ params }: PageParams) {
     { name: 'Inicio', path: marketPath(market, '/') },
     { name: 'Abecedarios', path: marketPath(market, '/abecedarios') },
   ]);
+  const faqs = getAbecedarioFaqs(`Lo enviamos por DHL a ${country}.`);
+  const faqJsonLd = buildFaqJsonLd(faqs);
+  const productJsonLd = buildAbecedarioProductJsonLd(market);
 
   return (
     <div className="atelier-page min-h-screen py-6 md:py-16">
@@ -55,11 +64,19 @@ function InternationalAbecedariosPageContent({ params }: PageParams) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
       />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+      />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
+      />
       <div className="container mx-auto max-w-7xl px-4 md:px-8">
         <PageIntro
           label={`Letras y números · ${country}`}
-          title="Abecedario de bronce para marcar textos variables"
-          description="Herramienta modular para talleres que necesitan nombres, fechas, códigos o iniciales. Fabricado en Argentina y enviado por DHL."
+          title="Abecedario de bronce para marcar cuero y madera"
+          description="Letras y números de bronce para marcar nombres, fechas, códigos o iniciales. Armás el texto en el soporte y lo marcás de una vez, con calor o presión. Fabricado en Argentina y enviado por DHL."
           titleOnlyOnMobile
           primaryCta={{
             label: 'Configurar abecedario',
@@ -122,6 +139,8 @@ function InternationalAbecedariosPageContent({ params }: PageParams) {
         </section>
 
         <AbecedarioConfigurator />
+
+        <AbecedarioGuia market={market} faqs={faqs} />
 
         <div className="mb-10 md:mb-20">
           <PurchaseInclusions variant="abecedario" title="Qué incluye tu compra" market={market} />

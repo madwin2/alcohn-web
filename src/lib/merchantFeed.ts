@@ -5,13 +5,11 @@
  * (Merchant Center la descarga una vez por día) y los scripts `npm run feed:merchant*`.
  */
 import { getAccessoryBySlug, getAccessoryLinkPrice } from '@/data/accessories';
-import { products } from '@/data/products';
 import { standardStampDesigns } from '@/data/standardStamps';
 import { getStampPriceFrom, stampUseCases } from '@/data/stampUseCases';
 import { STANDARD_STAMP_PRICE_FROM_ARS } from '@/lib/catalog';
 import {
   isAccessoryAvailableInMarket,
-  isProductSlugAvailableInMarket,
   isStampUseCaseAvailableInMarket,
 } from '@/lib/markets/catalog';
 import { INTERNATIONAL_MARKETS, getMarketConfig } from '@/lib/markets/config';
@@ -20,6 +18,7 @@ import { convertPublicArsToMarketPrice } from '@/lib/markets/pricing';
 import { marketProductDescription } from '@/lib/markets/seo';
 import type { InternationalMarketCode } from '@/lib/markets/types';
 import { CUSTOM_STAMP_PRICE_FROM_ARS } from '@/lib/pricing';
+import { getAbecedarioJuegos, type AbecedarioJuegoId } from '@/lib/abecedarioConfigurator';
 
 const SITE_URL = 'https://www.alcohnsellos.com';
 const BRAND = 'Alcohn';
@@ -74,10 +73,42 @@ function toTsv(lines: string[][]) {
   return `${[HEADERS, ...lines].map((cells) => cells.map(escapeTsv).join('\t')).join('\n')}\n`;
 }
 
-function productPriceFrom(slug: string): number {
-  const product = products.find((p) => p.slug === slug);
-  if (!product) throw new Error(`Producto no encontrado: ${slug}`);
-  return typeof product.price === 'number' ? product.price : product.price.desde;
+// Abecedarios: un producto por juego, con el precio de 3 a 6 mm que muestra la tabla de
+// precios de /abecedarios (precio con tarjeta, el mismo que el configurador).
+// Minúsculas queda afuera hasta tener una foto propia: la foto actual muestra mayúsculas.
+const ABECEDARIO_FEED: Partial<Record<AbecedarioJuegoId, { title: string; description: string }>> = {
+  completo: {
+    title: 'Abecedario de bronce completo: mayúsculas, minúsculas y números | Alcohn',
+    description:
+      'Abecedario de bronce para marcar cuero y madera: mayúsculas A-Z, minúsculas a-z y números 0-9 con soporte, caja y mango. Letras de 3 a 6 mm, 5 tipografías, grabado de 3 mm. Fabricación CNC en Argentina.',
+  },
+  mayusculas: {
+    title: 'Abecedario de bronce mayúsculas A-Z para cuero y madera | Alcohn',
+    description:
+      'Juego de 27 letras mayúsculas de bronce con soporte, para marcar nombres e iniciales en cuero y madera con calor o presión. Letras de 3 a 6 mm, 5 tipografías, grabado de 3 mm.',
+  },
+  numeros: {
+    title: 'Números de bronce 0-9 para marcar cuero y madera | Alcohn',
+    description:
+      'Juego de números de bronce 0-9 con soporte, para marcar fechas, códigos y series en cuero y madera con calor o presión. Grabado de 3 mm, fabricación CNC.',
+  },
+};
+
+function abecedarioRows(): FeedRow[] {
+  return getAbecedarioJuegos().flatMap((juego) => {
+    const feed = ABECEDARIO_FEED[juego.id];
+    if (!feed) return [];
+    return [
+      {
+        id: `prod-abecedario-${juego.id}`,
+        title: feed.title,
+        description: feed.description,
+        link: '/abecedarios',
+        image: '/images/abecedario/abecedario.webp',
+        priceArs: juego.link,
+      },
+    ];
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -89,24 +120,7 @@ function productPriceFrom(slug: string): number {
 function argentinaStaticRows(): FeedRow[] {
   const custom = CUSTOM_STAMP_PRICE_FROM_ARS;
   return [
-    {
-      id: 'prod-abecedario-completo',
-      title: 'Abecedario de bronce completo A-Z y 0-9 | Alcohn',
-      description:
-        'Letras y números de bronce individuales para componer textos en cuero y madera. Incluye caja organizadora. Fabricación CNC.',
-      link: '/abecedarios',
-      image: '/images/abecedario/abecedario.webp',
-      priceArs: productPriceFrom('abecedario-bronce-completo'),
-    },
-    {
-      id: 'prod-abecedario-numeros',
-      title: 'Abecedario de números en bronce 0-9 | Alcohn',
-      description:
-        'Números de bronce 0-9 para fechas y códigos en cuero y madera. Cada número es un sello independiente. Envío nacional.',
-      link: '/abecedarios',
-      image: '/images/abecedario/abecedario.webp',
-      priceArs: productPriceFrom('abecedario-bronce-numeros'),
-    },
+    ...abecedarioRows(),
     {
       id: 'sello-para-madera',
       title: 'Sello de bronce para madera personalizado | Carpintería CNC',
@@ -250,18 +264,7 @@ function internationalRows(): FeedRow[] {
 
   // Los sellos personalizados ya están cubiertos por /sellos/para-*; /{market}/productos/{slug}
   // no existe. Solo se publican los abecedarios, que tienen página propia.
-  for (const product of products) {
-    if (!isProductSlugAvailableInMarket(product.slug, 'cl')) continue;
-    if (product.category !== 'abecedario') continue;
-    rows.push({
-      id: `prod-${product.slug}`,
-      title: product.seoTitle,
-      description: product.seoDescription,
-      link: '/abecedarios',
-      image: product.images.default,
-      priceArs: typeof product.price === 'number' ? product.price : product.price.desde,
-    });
-  }
+  rows.push(...abecedarioRows());
 
   const mango = getAccessoryBySlug('mango-de-golpe');
   if (mango && isAccessoryAvailableInMarket('mango-de-golpe', 'cl')) {
