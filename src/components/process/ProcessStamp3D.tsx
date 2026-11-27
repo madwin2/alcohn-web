@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { BASE_WIDTH, BLOCK_THICKNESS, RELIEF, Stamp, Studio } from '@/components/three/BronzeStamp3D';
+import { BASE_WIDTH, BLOCK_THICKNESS, RELIEF, Stamp, Studio, setStampTextureScale } from '@/components/three/BronzeStamp3D';
 import { STAMP_Q, type StampStage } from './stampStage';
 import { whenScrollQuiet } from './scrollQuiet';
 
@@ -229,6 +229,23 @@ function Warmup({ lite }: { lite: boolean }) {
     return whenScrollQuiet(() => {
       gl.compile(scene, camera);
       advance(performance.now());
+      if (!lite) return;
+      // Celular: con las texturas ya en la GPU, los lienzos donde se dibujaron no hacen falta.
+      // Se achican a 1 px para devolver esa memoria (Safari limita la de todos los lienzos).
+      const seen = new Set<THREE.Texture>();
+      scene.traverse((o) => {
+        const mats = (o as THREE.Mesh).material;
+        for (const m of Array.isArray(mats) ? mats : mats ? [mats] : []) {
+          for (const v of Object.values(m)) if (v instanceof THREE.Texture) seen.add(v);
+        }
+      });
+      seen.forEach((tex) => {
+        const img = tex.image as unknown;
+        if (!(img instanceof HTMLCanvasElement)) return;
+        gl.initTexture(tex);
+        img.width = 1;
+        img.height = 1;
+      });
     });
   }, [gl, scene, camera, advance, lite]);
   return null;
@@ -243,7 +260,12 @@ export default function ProcessStamp3D({
 }) {
   // Celular o tablet (pantalla chica o dedo): versión liviana del render. Este componente solo se
   // carga en el cliente, así que window existe.
-  const [lite] = useState(() => window.matchMedia('(max-width: 767px), (pointer: coarse)').matches);
+  const [lite] = useState(() => {
+    const isLite = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches;
+    // Texturas a la mitad en celular (se fija antes de que el sello las genere).
+    setStampTextureScale(isLite ? 0.5 : 1);
+    return isLite;
+  });
   // Solo dibuja mientras la etapa está a la vista.
   const [active, setActive] = useState(false);
   // La historia avisa cuando cambia (en vez de preguntar en cada cuadro, que dejaba un bucle

@@ -129,7 +129,9 @@ export class MachiningRenderer {
     this.dpr = dpr;
     this.canvas.width = Math.round(width * dpr);
     this.canvas.height = Math.round(height * dpr);
-    const res = Math.min(3, Math.max(0.6, blockScale * dpr));
+    // Las capas del bloque son 8 lienzos: en celular, como mucho al doble (al triple, en un iPhone
+    // sumaban ~45 MB y Safari tiene un tope para todos los lienzos de la página).
+    const res = Math.min(width < 768 ? 2 : 3, Math.max(0.6, blockScale * dpr));
     if (this.uncut && Math.abs(res - this.res) < 0.05) return;
     this.res = res;
     this.layersDirty = true;

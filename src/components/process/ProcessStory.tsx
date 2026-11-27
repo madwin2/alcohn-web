@@ -73,6 +73,8 @@ async function bakeTemplate(src: string): Promise<string | null> {
     }
     ctx.putImageData(data, 0, 0);
     const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/png'));
+    // Devuelve la memoria del lienzo ya (Safari limita la de todos los lienzos de la página).
+    c.width = c.height = 0;
     return blob ? URL.createObjectURL(blob) : null;
   } catch {
     return null;
@@ -1312,7 +1314,9 @@ export default function ProcessStory({ designHref, designLabel, casesHref }: Pro
           <div
             data-mat-layer
             className="pointer-events-none absolute inset-0"
-            style={{ visibility: 'hidden' }}
+            // Fondo del mat por si su lienzo no llega a dibujarse: la tira de indicadores (texto
+            // blanco) nunca queda sobre el fondo claro de la página.
+            style={{ visibility: 'hidden', background: '#0d0f0e' }}
             aria-hidden="true"
           >
             <canvas data-mat className="absolute inset-0 h-full w-full" />

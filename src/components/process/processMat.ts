@@ -47,7 +47,8 @@ export function drawMat(canvas: HTMLCanvasElement, layout: MatLayout, dpr: numbe
   const { width: W, height: H, cx, cy } = layout;
   canvas.width = Math.round(W * dpr);
   canvas.height = Math.round(H * dpr);
-  const ctx = canvas.getContext('2d')!;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return; // sin memoria para el lienzo: queda el fondo oscuro de la capa
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, W, H);
 

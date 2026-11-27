@@ -46,11 +46,23 @@ function rng(seed: number) {
   };
 }
 
+/**
+ * Escala de las texturas generadas (1 = tamaño completo). En celular se usa menos: Safari tiene un
+ * tope de memoria para todos los lienzos de la página y, si se pasa, los demás (el mat, el fresado)
+ * quedan en blanco. Se dibuja igual, con el lienzo más chico y la escala aplicada.
+ */
+let textureScale = 1;
+export function setStampTextureScale(scale: number) {
+  textureScale = scale;
+}
+
 function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D, rand: () => number) => void, seed: number) {
+  const s = textureScale;
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = Math.max(1, Math.round(w * s));
+  canvas.height = Math.max(1, Math.round(h * s));
   const ctx = canvas.getContext('2d')!;
+  ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
   draw(ctx, rng(seed));
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -171,16 +183,21 @@ function drawEngravingText(ctx: CanvasRenderingContext2D, W: number, H: number) 
  * Pinta `fill` con opacidad = profundidad.
  */
 function drawEngraving(ctx: CanvasRenderingContext2D, W: number, H: number, fill: string) {
-  const mm = W / 40;
+  // Lienzos auxiliares al tamaño real de la textura (con su escala), y se liberan al terminar.
+  const s = textureScale;
+  const pw = Math.max(1, Math.round(W * s));
+  const ph = Math.max(1, Math.round(H * s));
+  const mm = pw / 40;
   const mask = document.createElement('canvas');
-  mask.width = W;
-  mask.height = H;
+  mask.width = pw;
+  mask.height = ph;
   const m = mask.getContext('2d')!;
+  m.setTransform(pw / W, 0, 0, ph / H, 0, 0);
   drawEngravingText(m, W, H);
 
   const depth = document.createElement('canvas');
-  depth.width = W;
-  depth.height = H;
+  depth.width = pw;
+  depth.height = ph;
   const d = depth.getContext('2d')!;
   // ancho de la pared inclinada ≈ 0,1 mm a cada lado del trazo
   d.filter = `blur(${Math.max(1, 0.09 * mm).toFixed(1)}px)`;
@@ -190,22 +207,26 @@ function drawEngraving(ctx: CanvasRenderingContext2D, W: number, H: number, fill
   d.drawImage(mask, 0, 0);
   d.globalCompositeOperation = 'source-in'; // teñir con el valor pedido
   d.fillStyle = fill;
-  d.fillRect(0, 0, W, H);
+  d.fillRect(0, 0, pw, ph);
 
-  ctx.drawImage(depth, 0, 0);
+  ctx.drawImage(depth, 0, 0, W, H);
+  mask.width = mask.height = 0;
+  depth.width = depth.height = 0;
 }
 
 /** Mapas del dorso: el texto queda hundido en V, con el fondo del surco algo más mate y oscuro. */
 function backTextures(aspect: number) {
   const bump = facingTexture(aspect, 61, (ctx, W, H) => drawEngraving(ctx, W, H, 'rgb(25,25,25)'));
   const rough = facingTexture(aspect, 61, (ctx, W, H) => drawEngraving(ctx, W, H, 'rgb(200,200,200)'));
+  const cw = 2048;
+  const ch = Math.round(2048 / aspect);
   const color = canvasTexture(
-    2048,
-    Math.round(2048 / aspect),
+    cw,
+    ch,
     (ctx) => {
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-      drawEngraving(ctx, ctx.canvas.width, ctx.canvas.height, 'rgb(150,132,104)');
+      ctx.fillRect(0, 0, cw, ch);
+      drawEngraving(ctx, cw, ch, 'rgb(150,132,104)');
     },
     1,
   );
