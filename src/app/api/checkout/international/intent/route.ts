@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { randomUUID } from 'crypto';
+import { readMetaIdsFromRequest } from '@/lib/analytics/metaRequestIds';
 import { computeMarketCheckoutPricing } from '@/lib/checkout/pricing';
 import { getCotizadorCatalog } from '@/lib/cotizador';
 import { getMarketConfig, isInternationalMarket } from '@/lib/markets/config';
@@ -132,6 +133,8 @@ export async function POST(req: Request) {
     items_count: pricing.marketItems.reduce((n, i) => n + i.qty, 0),
     envio_costo: dhlShipping,
     envio_metodo: 'DHL Internacional',
+    // Para que Alcohn AI mande el Purchase a Meta con el clic del anuncio, el navegador, IP y UA.
+    ...readMetaIdsFromRequest(req),
   };
 
   const supabase = getSupabaseAdmin();

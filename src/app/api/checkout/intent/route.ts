@@ -33,6 +33,7 @@ import type { EstadoPagoWeb, MetodoPago } from '@/lib/supabase/types';
 import { resolveShippingCostServer, saveShippingForOrder } from '@/lib/shipping/saveShippingServer';
 import { qualifiesForFreeShipping } from '@/lib/shipping/freeShipping';
 import { readGaIdsFromRequest } from '@/lib/analytics/gaCookies';
+import { readMetaIdsFromRequest } from '@/lib/analytics/metaRequestIds';
 import type { ShippingFormData, ShippingMetodoUi } from '@/lib/shipping/types';
 
 export const runtime = 'nodejs';
@@ -265,6 +266,8 @@ export async function POST(req: Request) {
     ...(items.some((i) => i.logoStatus === 'pendiente') ? { logo_pendiente: true } : {}),
     // Para que Alcohn AI mande el purchase a GA4 con el visitante y la sesión reales.
     ...readGaIdsFromRequest(req),
+    // Para que Alcohn AI mande el Purchase a Meta con el clic del anuncio, el navegador, IP y UA.
+    ...readMetaIdsFromRequest(req),
   };
 
   const estadoPagoWeb = estadoPagoForMetodo(metodoPago);

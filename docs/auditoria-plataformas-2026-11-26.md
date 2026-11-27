@@ -45,6 +45,12 @@ En Administrar → Eventos solo figuraban como clave `purchase`, `close_convert_
 ### B. Meta: la campaña sigue optimizando a "Iniciar pago"
 "Iniciar pago" es el único evento usado por un conjunto de anuncios (278 eventos). "Comprar" (29) no lo usa ninguno. Ahora que las compras llegan, conviene evaluar optimizar a Comprar. Con ~29 compras/mes queda por debajo de las ~50/semana que Meta recomienda para salir de aprendizaje. Una alternativa es una conversión personalizada o "Agregar al carrito" como paso intermedio.
 - Calidad de coincidencia de **Comprar: 5,4/10** (la más baja). Meta avisa de **baja cobertura de `fbc`** en la API de conversiones: guardar `_fbc`/`fbclid` en la orden (como ya se hace con el id de GA4) y mandarlo desde el servidor.
+  - ✅ **Resuelto 27/11:**
+    - La web guarda el `fbclid` del anuncio en la cookie `_fbc` al entrar (`src/lib/analytics/metaClickId.ts`).
+    - Al crear la orden, guarda en `notas_web` `meta_fbc`, `meta_fbp`, `meta_ip` y `meta_ua` (`src/lib/analytics/metaRequestIds.ts`). No guarda nada si la persona rechazó las cookies de marketing (criterio opt-out del sitio).
+    - `meta-conversion` v29 los manda en el Purchase web (`fbc`, `fbp`, `client_ip_address`, `client_user_agent`) y agrega `external_id` (id del cliente hasheado) en todas las compras. El evento de CTWA no cambia.
+    - Probado con un evento de prueba de Meta: recibido en Alcohn Web Sale. `_debug.user_data_keys` del log muestra qué datos viajaron.
+    - Falta ver en unos días que suba la calidad de coincidencia de "Comprar" en Events Manager.
 
 ### C. Tráfico pago con baja conversión
 Paid Social trae el 75 % de las sesiones (1.853) con 20 s de interacción media y 0,27 % de compra. Organic Social convierte 1,17 % y Organic Search 0,58 %, con 1+ minuto de interacción. Es lo que más mueve las ventas: revisar público/creativos o la página de destino del tráfico de Instagram.
