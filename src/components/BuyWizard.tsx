@@ -2220,7 +2220,70 @@ function BuyWizardContent({
                   compromiso.
                 </span>
               </p>
+              <dl className="mt-8 hidden max-w-[30rem] border-y border-neutral-200 md:block">
+                {[
+                  { k: 'Muestra', v: 'Gratis, en segundos' },
+                  { k: 'Material', v: 'Bronce macizo' },
+                  { k: 'Listo en', v: `${config.production.days * 24} hs hábiles` },
+                  {
+                    k: 'Envío',
+                    v: market === 'ar' ? 'A todo el país' : `DHL a ${getMarketConfig(market).countryName}`,
+                  },
+                  { k: 'Garantía', v: 'De por vida' },
+                ].map((row, i) => (
+                  <div
+                    key={row.k}
+                    className={`flex items-baseline justify-between gap-4 py-3 ${i > 0 ? 'border-t border-neutral-200' : ''}`}
+                  >
+                    <dt className="text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-500">{row.k}</dt>
+                    <dd className="text-[14px] font-medium text-neutral-950">{row.v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="mt-5 hidden md:block">
+                <GoogleReviewsBadge />
+              </div>
             </div>
+            {/* Computadora: todos los usos con su foto, en una grilla de 3 (hay lugar de sobra). */}
+            <div className="hidden md:grid md:grid-cols-3 md:gap-4">
+              {[...mainMaterialOptions, ...otherMaterialOptions].map((option) => {
+                const isSelected = data.usoSlug === option.slug;
+                return (
+                  <button
+                    key={option.slug}
+                    type="button"
+                    onClick={() => handleMaterialSelect(option)}
+                    aria-pressed={isSelected}
+                    className={`group flex flex-col overflow-hidden border bg-white text-left transition-colors ${
+                      isSelected
+                        ? 'border-[var(--alcohn-ink)] shadow-[inset_0_0_0_1px_var(--alcohn-ink)]'
+                        : 'border-neutral-200 hover:border-neutral-400'
+                    }`}
+                  >
+                    {/* Alto según la pantalla: las tres filas entran sin bajar. */}
+                    <span className="relative block h-[clamp(96px,calc((100svh-430px)/3),230px)] w-full overflow-hidden bg-neutral-100">
+                      <Image
+                        src={option.image}
+                        alt={`Sello marcado en ${option.materialLabel.toLowerCase()}`}
+                        fill
+                        sizes="(min-width: 1536px) 360px, (min-width: 768px) 22vw, 45vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                      />
+                    </span>
+                    <span className="block px-4 py-2.5">
+                      <span className="block text-[15px] font-semibold leading-tight text-neutral-950">
+                        {option.materialLabel}
+                      </span>
+                      <span className="mt-0.5 block truncate text-[12.5px] leading-snug text-neutral-500">
+                        {option.shortDescription}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {/* Celular: Cuero y Madera con foto; el resto dentro de «Otros». */}
+            <div className="flex flex-col gap-[14px] md:hidden">
             {/* Cuero y Madera solos y con foto; el resto de los usos, dentro de "Otros". */}
             <div className="grid grid-cols-2 gap-2.5 md:gap-4">
               {mainMaterialOptions.map((option) => {
@@ -2258,7 +2321,7 @@ function BuyWizardContent({
                 );
               })}
             </div>
-            <div className="mt-2.5 md:mt-0">
+            <div>
               <button
                 type="button"
                 onClick={() => {
@@ -2311,6 +2374,7 @@ function BuyWizardContent({
                 </div>
               )}
             </div>
+            </div>
             <div className="wizard-trust-strip md:hidden">
               <span>Muestra gratis</span>
               <span>Bronce macizo</span>
@@ -2320,7 +2384,7 @@ function BuyWizardContent({
                   : `Envío DHL a ${getMarketConfig(market).countryName}`}
               </span>
             </div>
-            <div className="mt-1 flex justify-center md:mt-4 md:justify-start">
+            <div className="mt-1 flex justify-center md:hidden">
               <GoogleReviewsBadge />
             </div>
           </div>

@@ -144,6 +144,33 @@ function ContactStepContent({
             Ya elegiste material y subiste tu logo. Dejanos tus datos y en segundos generamos la muestra digital, medidas y precio.
           </span>
         </p>
+        <div className="mt-8 hidden max-w-[30rem] md:block">
+          <div className="pb-3 text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-500">Después</div>
+          <ol className="border-y border-neutral-200">
+            {[
+              { k: 'Tu muestra', v: 'Tu logo sobre un producto real, en segundos.' },
+              { k: 'Medida y precio', v: 'Elegís el tamaño y ves el precio final.' },
+              { k: 'Pago', v: 'Elegís cómo pagar. No se cobra nada antes.' },
+            ].map((row, i) => (
+              <li key={row.k} className={`grid grid-cols-[1.75rem_1fr] gap-x-3 py-3 ${i > 0 ? 'border-t border-neutral-200' : ''}`}>
+                <span className="text-[11px] font-medium tabular-nums tracking-[0.08em] text-neutral-400">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <span>
+                  <span className="block text-[14px] font-medium text-neutral-950">{row.k}</span>
+                  <span className="mt-0.5 block text-[13px] leading-snug text-neutral-600">{row.v}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-4 flex items-start gap-2 text-[12.5px] leading-snug text-neutral-500">
+            <svg aria-hidden viewBox="0 0 20 20" className="mt-0.5 h-3.5 w-3.5 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.6}>
+              <rect x="4" y="9" width="12" height="8" />
+              <path d="M7 9V6.5a3 3 0 0 1 6 0V9" />
+            </svg>
+            Usamos tus datos solo para la muestra y tu pedido. Sin spam.
+          </div>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-3.5 md:space-y-4">

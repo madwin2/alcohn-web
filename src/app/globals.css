@@ -3273,7 +3273,8 @@ main,
     top: 6rem;
     margin: 0 !important;
   }
-  .buy-wizard .wizard-hang > .wizard-step-heading + * {
+  /* Si el título va primero, lo que sigue arranca arriba, a la par del título. */
+  .buy-wizard .wizard-hang > .wizard-step-heading:first-child + * {
     margin-top: 0 !important;
   }
   .buy-wizard .wizard-step-heading[data-eyebrow]::before {
