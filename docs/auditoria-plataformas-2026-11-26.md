@@ -78,7 +78,7 @@ Paid Social trae el 75 % de las sesiones (1.853) con 20 s de interacción media 
 
 ### Para después del push
 1. Hacer push (deploy) y comprobar que `https://www.alcohnsellos.com/feeds/google-merchant-products.tsv` responde con 21 productos.
-2. En Merchant Center, pasar la fuente `google-merchant-products.tsv` a **fetch programado diario** con esa URL y crear las fuentes CL/PE/CO/MX con sus URLs.
+2. ✅ 27/11: creada la fuente **"Feed web AR (URL diaria)"** (Archivo por URL, Argentina, etiqueta AR, todos los días a las 0:00), que lee `https://www.alcohnsellos.com/feeds/google-merchant-products.tsv`. Se borró la fuente manual `google-merchant-products.tsv` y la nueva quedó a cargo de los 21 productos. Faltan crear las fuentes CL/PE/CO/MX.
 3. En Search Console, validar la corrección de los soft 404 / 404 una vez publicado.
 4. Borrar los 2 productos "Añadidos en Merchant Center" (cuero y madera, con la URL que no coincide): el feed ya los cubre (`sello-para-cuero`, `sello-para-madera`).
 5. Los escudos siguen apareciendo como "encontrados por Google" (rastreo de la web). Para sacarlos del todo, excluir esas URLs del rastreo de Merchant o agregar una regla de exclusión.
