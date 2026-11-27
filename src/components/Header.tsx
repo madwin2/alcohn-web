@@ -47,11 +47,60 @@ export default function Header() {
     };
   }, [isMenuOpen]);
 
+  /*
+   * Celular: la barra se esconde al bajar y vuelve apenas se sube (deja más pantalla para el
+   * contenido y el menú y el carrito siguen a un gesto). Siempre visible arriba de todo, con el
+   * menú abierto, con el foco adentro y mientras se ve una sección marcada con
+   * `data-keep-header` (la historia del proceso: su escenario fijo cuelga justo debajo de la barra).
+   * Desktop: fija, como siempre.
+   */
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    if (isMenuOpen) {
+      setHidden(false);
+      return;
+    }
+    const mobile = window.matchMedia('(max-width: 1023px)');
+    const keep = new Set<Element>();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) keep.add(e.target);
+        else keep.delete(e.target);
+      }
+      if (keep.size) setHidden(false);
+    });
+    document.querySelectorAll('[data-keep-header]').forEach((el) => io.observe(el));
+
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (!mobile.matches || keep.size || y < 120) {
+        setHidden(false);
+        lastY = y;
+        return;
+      }
+      const dy = y - lastY;
+      // Un margen chico para que un temblor del dedo no la haga aparecer y desaparecer.
+      if (Math.abs(dy) < 8) return;
+      setHidden(dy > 0);
+      lastY = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      io.disconnect();
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [isMenuOpen, pathname]);
+
   const isActive = (href: string) =>
     href === '/' ? currentPath === '/' : currentPath.startsWith(href);
 
   return (
-    <header className="atelier-header relative text-white sticky top-0 z-50">
+    <header
+      className="atelier-header relative text-white sticky top-0 z-50"
+      data-hidden={hidden ? 'true' : 'false'}
+      onFocus={() => setHidden(false)}
+    >
       <div className="w-full px-5">
         <div className="grid h-14 grid-cols-[2.75rem_1fr_2.75rem] items-center lg:hidden">
           <button

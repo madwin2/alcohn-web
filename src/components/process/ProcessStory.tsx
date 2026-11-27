@@ -1202,6 +1202,8 @@ export default function ProcessStory({ designHref, designLabel, casesHref }: Pro
   return (
     <section
       id="oficio-identidad"
+      // El escenario fijo cuelga debajo de la barra: acá la barra no se esconde (ver Header).
+      data-keep-header
       aria-labelledby="proceso-titulo"
       className="relative z-[1] bg-[var(--alcohn-ink)] max-md:order-4"
     >
