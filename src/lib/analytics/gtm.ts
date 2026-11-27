@@ -1,5 +1,7 @@
 'use client';
 
+import { isTestMode, logTestMode } from '@/lib/testMode';
+
 type DataLayerEntry = Record<string, unknown> | IArguments | unknown[];
 
 declare global {
@@ -57,6 +59,7 @@ export function updateGtmConsent(analytics: boolean, marketing = false): void {
  * publicidad); antes forzaba publicidad en "denied" y Google Ads medía sin cookies.
  */
 export function loadGtmContainer(analyticsGranted = true, marketingGranted = false): void {
+  if (isTestMode()) return;
   if (typeof window === 'undefined') return;
   if (!gtmLoaded) lastConsent = { analytics: analyticsGranted, marketing: marketingGranted };
 
@@ -85,6 +88,10 @@ export function pushGtmEvent(
   params: Record<string, unknown> = {}
 ): void {
   if (typeof window === 'undefined') return;
+  if (isTestMode()) {
+    logTestMode('gtm', eventName, params);
+    return;
+  }
 
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({

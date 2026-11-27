@@ -61,6 +61,7 @@ import WizardCustomSizeFields from '@/components/buy/WizardCustomSizeFields';
 import WizardMobileHeader from '@/components/buy/WizardMobileHeader';
 import WizardSizeCompareScale from '@/components/buy/WizardSizeCompareScale';
 import WizardProductPreview from '@/components/buy/WizardProductPreview';
+import ProductSizeStudio, { studioMaterialForUso, type ProductSizeChoice } from '@/components/buy/ProductSizeStudio';
 import {
   WizardSizePickerRow,
   type WizardSizeTierOption,
@@ -172,6 +173,26 @@ function wizardUsoDisplayLabel(data: BuyWizardData): string {
 }
 
 const MAX_CART_DATA_URL_LENGTH = 180_000;
+
+/** Achica una imagen (data URL) a `maxWidth` px de ancho, en JPEG. */
+function shrinkDataUrl(src: string, maxWidth: number): Promise<string | null> {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new window.Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxWidth / Math.max(1, img.naturalWidth));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.naturalWidth * scale);
+      canvas.height = Math.round(img.naturalHeight * scale);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return resolve(null);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
 
 /** Miniatura del carrito: prioriza thumbnail/mockup; solo cae a textura base si no hay preview usable. */
 function wizardCartImageUrl(d: BuyWizardData): string {
@@ -662,6 +683,8 @@ function BuyWizardContent({
     data.usoSlug && !WIZARD_MAIN_USO_SLUGS.includes(data.usoSlug as WizardMaterialOption['slug'])
   );
   const entryKey = buildWizardEntryKey(pathname ?? '/buy', new URLSearchParams(searchParams.toString()));
+  const dataRef = useRef(data);
+  dataRef.current = data;
 
   useEffect(() => {
     webSessionIdRef.current = getOrCreateWebSessionId();
@@ -802,6 +825,24 @@ function BuyWizardContent({
   }, [searchParams]);
 
   const steps = [...WIZARD_STEPS];
+  // Con fotos de producto la vista previa no es un paso aparte: se muestra «Muestra y medida».
+  // Los índices de `wizard_step` (analítica) siguen siendo los de WIZARD_STEPS.
+  const studioFlow = Boolean(studioMaterialForUso(data.usoSlug, data.material)) && !data.needsManualPreview;
+  const displaySteps = studioFlow
+    ? WIZARD_STEPS.filter((st) => st.key !== 'preview').map((st) =>
+        st.key === 'size' ? { ...st, label: 'Muestra y medida', title: 'Tu muestra y medida' } : st,
+      )
+    : steps;
+  const stepEyebrowNumber = () => {
+    const n = (v: number) => String(v).padStart(2, '0');
+    return `Paso ${n(displayStepNumber)} de ${n(displaySteps.length)}`;
+  };
+  const displayStepNumber = (() => {
+    const key = WIZARD_STEPS[step]?.key;
+    const idx = displaySteps.findIndex((st) => st.key === key);
+    return idx >= 0 ? idx + 1 : step + 1;
+  })();
+  const stepEyebrow = stepEyebrowNumber();
   const currentStepKey = WIZARD_STEPS[step]?.key;
 
   const goToStepKey = useCallback((key: WizardStepKey) => {
@@ -810,7 +851,14 @@ function BuyWizardContent({
   }, []);
 
   const goToPreviousStep = useCallback(() => {
-    setStep((prev) => Math.max(0, prev - 1));
+    setStep((prev) => {
+      const d = dataRef.current;
+      const skipPreview =
+        WIZARD_STEPS[prev]?.key === 'size' &&
+        !d.needsManualPreview &&
+        Boolean(studioMaterialForUso(d.usoSlug, d.material));
+      return Math.max(0, prev - (skipPreview ? 2 : 1));
+    });
   }, []);
 
   /** Eventos del paso del logo: analítica propia + GTM, con el navegador de origen. */
@@ -1468,6 +1516,8 @@ function BuyWizardContent({
       const optimizationFailed =
         shouldOptimizeWithAI && finalLogoUrl === imageUrl;
 
+      const needsManual = optimizationFailed && (analysis.isComplex || !analysis.hasPlainBackground);
+
       const measured = await measureLogoOnServer(finalLogoUrl);
       if (measured != null) {
         optimizedAspectRatio = measured.aspectRatio;
@@ -1491,7 +1541,7 @@ function BuyWizardContent({
         mockupUrl: undefined,
         thumbnailUrl: undefined,
         isGeneratingMockup: false,
-        needsManualPreview: optimizationFailed && (analysis.isComplex || !analysis.hasPlainBackground),
+        needsManualPreview: needsManual,
         isAnalyzing: false,
         isOptimizing: false,
       }));
@@ -1501,7 +1551,11 @@ function BuyWizardContent({
         void syncWizardLogos(mid, imageUrl, finalLogoUrl !== imageUrl ? finalLogoUrl : undefined);
       }
 
-      goToStepKey('preview');
+      // Usos con fotos de producto: la muestra y la medida son un mismo paso (el estudio).
+      // Si el logo necesita revisión a mano, sigue por la vista previa como siempre.
+      const current = dataRef.current;
+      const withStudio = Boolean(studioMaterialForUso(current.usoSlug, current.material));
+      goToStepKey(withStudio && !needsManual ? 'size' : 'preview');
     } catch (error: unknown) {
       console.error('Error procesando logo:', error);
       const msg = error instanceof Error ? error.message : 'Error al procesar el logo';
@@ -1671,6 +1725,49 @@ function BuyWizardContent({
       approximateSizeKey: undefined,
     };
     setData(newData);
+    goToStepKey('payment');
+  };
+
+  /**
+   * Paso medida con el estudio (logo sobre un producto real): deja lo mismo que el paso anterior
+   * (medida, precio con tarjeta y por transferencia, y la medida en la muestra guardada) y sigue
+   * al pago, así el embudo, el checkout y la orden no cambian.
+   */
+  const handleStudioChoose = (choice: ProductSizeChoice) => {
+    if (!choice.priceCard) return;
+    const size = `${choice.widthMm}x${choice.heightMm}mm`;
+    setData((prev) => ({
+      ...prev,
+      selectedSize: size,
+      selectedPrice: choice.priceCard ?? undefined,
+      selectedTransferPrice: choice.priceTransfer ?? undefined,
+      approximateSizeKey: undefined,
+      customSize: undefined,
+    }));
+    const medidas = {
+      medidaExacta: size,
+      size,
+      precio: choice.priceCard ?? undefined,
+      precio_transferencia: choice.priceTransfer ?? undefined,
+      approximateSizeKey: undefined,
+      customSize: { width: choice.widthMm, height: choice.heightMm },
+      tipo: 'catalogo' as const,
+    };
+    const mid = mockupSolicitudIdRef.current;
+    if (choice.imageUrl) {
+      // Muestra del pedido (carrito, checkout y la ficha del equipo) = la foto que eligió.
+      setData((prev) => ({ ...prev, mockupUrl: choice.imageUrl!, previewGenerated: true }));
+      void shrinkDataUrl(choice.imageUrl, 520).then((thumb) => {
+        if (thumb) setData((prev) => ({ ...prev, thumbnailUrl: thumb }));
+      });
+      if (mid && data.material) {
+        void syncWizardMockupPreview(mid, data.material, choice.imageUrl, buildMedidasCotizacionJson(medidas));
+      } else {
+        syncMedidasToMockup(medidas);
+      }
+    } else {
+      syncMedidasToMockup(medidas);
+    }
     goToStepKey('payment');
   };
 
@@ -1985,6 +2082,14 @@ function BuyWizardContent({
     });
   };
 
+  /** Usos con productos fotografiados: la medida se elige con el estudio. El resto, como antes. */
+  const studioMaterial = studioMaterialForUso(data.usoSlug, data.material);
+  const studioActive = currentStepKey === 'size' && Boolean(studioMaterial);
+  const studioInitialLongMm = (() => {
+    const dim = data.selectedSize ? parseSizeMm(data.selectedSize) : null;
+    return dim ? Math.max(dim.width, dim.height) : undefined;
+  })();
+
   const sizeTrustLine = isInternationalMarket
     ? 'Bronce macizo · Garantía de por vida · Envío DHL con seguimiento'
     : `Bronce macizo · Garantía de por vida · Listo en ${config.production.days * 24} hs hábiles · Factura C`;
@@ -2079,34 +2184,29 @@ function BuyWizardContent({
   };
 
   return (
-    <div ref={wizardRef} className="buy-wizard mx-auto flex h-full max-w-5xl flex-col">
+    <div
+      ref={wizardRef}
+      data-size-studio={studioActive ? '' : undefined}
+      className="buy-wizard mx-auto flex h-full w-full flex-col"
+    >
       <WizardMobileHeader
-        steps={steps}
-        currentStep={step + 1}
+        steps={displaySteps}
+        currentStep={displayStepNumber}
         onBack={step > 0 ? goToPreviousStep : undefined}
       />
       <div className="hidden md:block">
-        <Stepper steps={steps} currentStep={step + 1} />
+        <Stepper steps={displaySteps} currentStep={displayStepNumber} compact />
       </div>
 
-      <div className="wizard-mobile-body technical-sheet blueprint-sheet flex min-h-0 flex-1 flex-col overflow-hidden md:p-8 lg:p-10">
-        <div className="mb-4 hidden grid-cols-1 items-end gap-3 border-b border-[var(--alcohn-line)] pb-3 md:mb-8 md:grid md:grid-cols-[1fr_auto] md:gap-4 md:pb-6">
-          <div>
-            <p className="craft-label mb-2">Ficha de pedido personalizada</p>
-            <h2 className="text-[1.95rem] font-semibold tracking-tight text-neutral-950 md:text-3xl">
-              Diseñá, revisá y pagá con datos guardados
-            </h2>
-          </div>
-          <div className="grid grid-cols-2 gap-2 text-[10px] font-semibold uppercase text-neutral-500 md:text-right">
-            <span className="border border-dashed border-[var(--alcohn-line)] bg-white/70 px-3 py-2">Logo</span>
-            <span className="border border-dashed border-[var(--alcohn-line)] bg-white/70 px-3 py-2">Precio</span>
-          </div>
-        </div>
-
+      <div
+        className={`wizard-mobile-body technical-sheet blueprint-sheet flex min-h-0 flex-1 flex-col overflow-hidden ${
+          studioActive ? 'wizard-studio-body md:px-0 md:pb-0 md:pt-6' : 'md:px-0 md:pb-0 md:pt-8'
+        }`}
+      >
         {/* Material */}
         {currentStepKey === 'material' && (
-          <div className="wizard-step h-full overflow-y-auto md:space-y-6 md:[animation:none]">
-            <div className="wizard-step-heading">
+          <div className="wizard-step wizard-hang h-full overflow-y-auto md:space-y-6 md:[animation:none]">
+            <div className="wizard-step-heading" data-eyebrow={stepEyebrow}>
               <h2 className="mb-1 text-[21px] font-semibold tracking-tight text-neutral-950 md:mb-2 md:text-2xl">
                 ¿Qué querés marcar?
               </h2>
@@ -2241,7 +2341,7 @@ function BuyWizardContent({
 
         {/* Logo */}
         {currentStepKey === 'logo' && (
-          <div className="wizard-step h-full overflow-y-auto md:space-y-6 md:[animation:none]">
+          <div className="wizard-step wizard-hang h-full overflow-y-auto md:space-y-6 md:[animation:none]">
             {(anotherStampAdded || stampsInCart > 0) && !data.logoPreview && (
               <div className="wizard-notice wizard-notice--green flex items-start justify-between gap-3">
                 <p className="text-[13px] leading-snug">
@@ -2261,7 +2361,7 @@ function BuyWizardContent({
                 </a>
               </div>
             )}
-            <div className="wizard-step-heading">
+            <div className="wizard-step-heading" data-eyebrow={stepEyebrow}>
               <h2 className="mb-1 text-[21px] font-semibold tracking-tight text-neutral-950 md:mb-2 md:text-2xl">
                 <span className="md:hidden">¿Cómo armamos tu sello?</span>
                 <span className="hidden md:inline">Subir logo</span>
@@ -2530,6 +2630,7 @@ function BuyWizardContent({
         {/* Contacto */}
         {currentStepKey === 'contact' && (
           <ContactStep
+            eyebrow={stepEyebrow}
             nombre={data.nombre || ''}
             whatsapp={data.whatsapp || ''}
             email={data.email || ''}
@@ -2541,11 +2642,46 @@ function BuyWizardContent({
           />
         )}
 
-        {/* Medida */}
-        {currentStepKey === 'size' && (
+        {/* Medida con el estudio: el logo sobre un producto real del material elegido */}
+        {studioActive && studioMaterial && (
+          <div className="-mx-4 -mb-6 min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 md:m-0 md:overflow-visible md:px-0">
+            <ProductSizeStudio
+              logoUrl={data.logoOptimized || data.logoPreview || null}
+              material={studioMaterial}
+              market={market}
+              initialLongMm={studioInitialLongMm}
+              ctaLabel="Elegir cómo pagar"
+              onEvent={trackWizardDetail}
+              onChoose={handleStudioChoose}
+              footer={({ sizeLabel, price }) => (
+                <div className="flex items-center justify-between gap-4">
+                  <button
+                    type="button"
+                    onClick={goToPreviousStep}
+                    className="hidden min-h-[40px] shrink-0 items-center whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.12em] text-neutral-500 hover:text-neutral-950 md:inline-flex"
+                  >
+                    ← Atrás
+                  </button>
+                  <a
+                    href={sizeDoubtsWhatsappUrl(sizeLabel, price ?? 0)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => handleSizeDoubtsClick(sizeLabel)}
+                    className="flex min-h-[40px] items-center text-right text-[12.5px] font-medium text-neutral-600 underline decoration-[var(--alcohn-bronze)] underline-offset-4 hover:text-neutral-950"
+                  >
+                    ¿Dudas con la medida? Escribinos
+                  </a>
+                </div>
+              )}
+            />
+          </div>
+        )}
+
+        {/* Medida (usos sin productos fotografiados) */}
+        {currentStepKey === 'size' && !studioMaterial && (
           <div className="flex min-h-0 flex-1 flex-col md:block">
-          <div className="min-h-0 flex-1 space-y-3 overflow-y-auto md:space-y-6 md:overflow-visible">
-            <div className="wizard-step-heading">
+          <div className="wizard-hang min-h-0 flex-1 space-y-3 overflow-y-auto md:space-y-6 md:overflow-visible">
+            <div className="wizard-step-heading" data-eyebrow={stepEyebrow}>
               <h2 className="text-[21px] font-semibold tracking-tight text-neutral-950 md:mb-2 md:text-2xl">
                 <span className="md:hidden">Elegí la medida</span>
                 <span className="hidden md:inline">Elegir medida</span>
@@ -3056,10 +3192,10 @@ function BuyWizardContent({
               </div>
             ) : (
               // Logo óptimo u optimizado: Vista previa automática
-              <div className="h-full overflow-y-auto space-y-4 md:space-y-6">
-                <div>
+              <div className="wizard-hang h-full overflow-y-auto space-y-4 md:space-y-6">
+                <div className="wizard-step-heading" data-eyebrow={stepEyebrow}>
                   <h2 className="text-xl md:text-2xl font-semibold text-gray-900 mb-2">
-                    Vista previa digital
+                    Tu muestra
                   </h2>
                   <p className="text-sm md:text-base text-gray-600">
                     {data.mockupUrl 
@@ -3264,8 +3400,8 @@ function BuyWizardContent({
             const estimatedTotal = productLocal + dhlShipping;
 
             return (
-              <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pb-6 md:space-y-6 md:pb-0">
-                <div>
+              <div className="wizard-hang min-h-0 flex-1 space-y-4 overflow-y-auto pb-6 md:space-y-6 md:pb-0">
+                <div className="wizard-step-heading" data-eyebrow={stepEyebrow}>
                   <h2 className="mb-2 text-lg font-semibold text-gray-900 md:text-2xl">
                     Confirmá tu pedido internacional
                   </h2>
@@ -3322,8 +3458,8 @@ function BuyWizardContent({
           }
           
           return (
-            <div className="min-h-0 flex-1 overflow-y-auto space-y-4 pb-6 md:space-y-6 md:pb-0">
-              <div className="wizard-step-heading">
+            <div className="wizard-hang min-h-0 flex-1 overflow-y-auto space-y-4 pb-6 md:space-y-6 md:pb-0">
+              <div className="wizard-step-heading" data-eyebrow={stepEyebrow}>
                 <h2 className="mb-1 text-[21px] font-semibold tracking-tight text-neutral-950 md:mb-2 md:text-2xl">
                   <span className="md:hidden">¿Cómo querés pagar?</span>
                   <span className="hidden md:inline">Método de pago</span>
@@ -3718,10 +3854,11 @@ function BuyWizardContent({
         {currentStepKey &&
           currentStepKey !== 'material' &&
           currentStepKey !== 'payment' &&
+          !studioActive &&
           !(currentStepKey === 'contact' && (isContactProcessing || data.isAnalyzing || data.isOptimizing)) &&
           !pendingLogoUpload && (
           <div
-            className={`z-20 mt-3 flex shrink-0 items-center justify-between gap-3 border-t border-[var(--alcohn-line)] bg-[var(--alcohn-surface)] pt-3 md:mt-4 ${
+            className={`wizard-nav z-20 mt-3 flex shrink-0 items-center justify-between gap-3 border-t border-[var(--alcohn-line)] bg-[var(--alcohn-surface)] pt-3 md:mt-4 ${
               currentStepKey === 'size' ? 'hidden md:flex' : ''
             }`}
           >

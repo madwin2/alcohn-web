@@ -34,17 +34,11 @@ function BuyPageContentView() {
   const initialUsoSlug = fromUso?.slug ?? (usoSlug || undefined);
 
   return (
-    <div className="buy-page atelier-page h-[100svh] overflow-hidden py-0 md:min-h-screen md:h-auto md:py-16">
-      <div className="container mx-auto flex h-full min-h-0 flex-col px-0 md:px-4">
-        <div className="mb-12 hidden text-center md:block">
-          <p className="craft-label mb-4">Compra online con muestra previa</p>
-          <h1 className="mb-3 text-[1.95rem] font-semibold tracking-tight text-gray-900 md:mb-4 md:text-4xl">
-            Diseñá tu sello, mirá la muestra y pagá online
-          </h1>
-          <p className="mx-auto max-w-2xl text-base text-gray-700 md:text-lg">
-            Primero guardamos tus datos para poder retomar el pedido si el archivo necesita revisión. Después elegís uso, medida, muestra, precio y forma de pago.
-          </p>
-        </div>
+    <div className="buy-page h-[100svh] overflow-hidden bg-[#f7f7f5] py-0 md:h-auto md:min-h-screen md:pb-16">
+      <div className="mx-auto flex h-full min-h-0 w-full flex-col px-0 md:px-[clamp(1.25rem,2.5vw,3rem)]">
+        {/* El título de la página queda para lectores de pantalla y buscadores; a la vista,
+            cada paso tiene el suyo (misma composición que la ficha de producto). */}
+        <h1 className="sr-only">Diseñá tu sello, mirá la muestra y pagá online</h1>
 
         <div className="min-h-0 flex-1">
           <BuyWizard

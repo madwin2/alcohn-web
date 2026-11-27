@@ -8,6 +8,7 @@ import {
 } from './cookies';
 import type { ClientTrackingEvent } from './types';
 import { pushGtmEvent } from './gtm';
+import { isTestMode, logTestMode } from '@/lib/testMode';
 
 function collectUtmParams(
   url: URL
@@ -32,6 +33,10 @@ export async function trackEvent(
   } = {}
 ): Promise<void> {
   if (typeof window === 'undefined') return;
+  if (isTestMode()) {
+    logTestMode('evento', eventName, options.metadata);
+    return;
+  }
 
   // Se mide siempre. Si la persona rechazó, el evento va sin visitante persistente
   // (solo la sesión de la pestaña) y el servidor no guarda la IP.

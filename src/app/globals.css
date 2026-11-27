@@ -1909,47 +1909,57 @@ main,
   }
 }
 
-/* Barra de tamaño del sello (ProductSizeStudio): pista con el tramo que entra y el que no. */
-.alc-size-range {
+/* Barra de tamaño del sello (ProductSizeStudio): línea fina como la de la ficha. Recorrido en negro,
+   lo que todavía entra en gris y lo que no entra en rojo tenue. */
+.pss-range {
   -webkit-appearance: none;
   appearance: none;
-  width: 100%;
-  height: 44px;
+  display: block;
+  height: 2.25rem;
   background: transparent;
   cursor: pointer;
   touch-action: pan-y;
+  --pss-track: linear-gradient(
+    to right,
+    #0a0a0a 0 var(--pss-at, 0%),
+    #d4d4d4 var(--pss-at, 0%) var(--pss-fit, 100%),
+    rgba(185, 28, 28, 0.32) var(--pss-fit, 100%) 100%
+  );
 }
-.alc-size-range:focus-visible {
-  outline: 2px solid var(--alcohn-bronze);
-  outline-offset: 2px;
+.pss-range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--pss-track);
 }
-.alc-size-range::-webkit-slider-runnable-track {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--alc-track, #d8d3ca);
+.pss-range::-moz-range-track {
+  height: 2px;
+  background: var(--pss-track);
 }
-.alc-size-range::-moz-range-track {
-  height: 8px;
-  border-radius: 999px;
-  background: var(--alc-track, #d8d3ca);
-}
-.alc-size-range::-webkit-slider-thumb {
+.pss-range::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 30px;
-  height: 30px;
-  margin-top: -11px;
-  border-radius: 999px;
-  background: #fff;
-  border: 3px solid var(--alcohn-ink);
-  box-shadow: 0 2px 6px rgba(17, 16, 14, 0.25);
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -7px;
+  border: 0;
+  border-radius: 9999px;
+  background: #0a0a0a;
+  box-shadow: 0 0 0 4px #f7f7f5;
+  transition: transform 150ms ease;
 }
-.alc-size-range::-moz-range-thumb {
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  background: #fff;
-  border: 3px solid var(--alcohn-ink);
-  box-shadow: 0 2px 6px rgba(17, 16, 14, 0.25);
+.pss-range:active::-webkit-slider-thumb {
+  transform: scale(1.25);
+}
+.pss-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 9999px;
+  background: #0a0a0a;
+  box-shadow: 0 0 0 4px #f7f7f5;
+}
+.pss-range:focus-visible {
+  outline: 2px solid #0a0a0a;
+  outline-offset: 4px;
 }
 
 /* Barra de medida con el logo (LogoSizeSlider): pista fina con el tramo recorrido en negro. */
@@ -3139,4 +3149,187 @@ main,
 .process-materials__chip[data-active='true'] {
   border-color: #f0c48e;
   color: #f0c48e;
+}
+
+/* ProductSizeStudio (web): si al detalle le queda muy poco alto, se oculta; la foto grande ya muestra la marca. */
+@container (max-height: 96px) {
+  .pss-zoom {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Generador (/buy) con el lenguaje de la ficha: fondo #f7f7f5, filetes */
+/* finos, etiquetas en mayúscula, títulos grandes y botones negros.    */
+/* ------------------------------------------------------------------ */
+
+/* En todos los tamaños: sin esquinas redondeadas ni bordes punteados, avisos con filete. */
+.buy-wizard .rounded,
+.buy-wizard .rounded-md,
+.buy-wizard .rounded-lg,
+.buy-wizard .rounded-xl,
+.buy-wizard .rounded-2xl {
+  border-radius: 0;
+}
+.buy-wizard .border-dashed {
+  border-style: solid;
+}
+.buy-wizard .craft-label {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #737373;
+}
+.buy-wizard .technical-sheet {
+  border: 1px solid #e5e5e5;
+  background: #fff;
+  box-shadow: none;
+}
+.buy-wizard .technical-sheet::before,
+.buy-wizard .blueprint-sheet::after {
+  display: none;
+}
+.buy-wizard .wizard-notice {
+  border-style: solid;
+}
+.buy-wizard input[type='text'],
+.buy-wizard input[type='tel'],
+.buy-wizard input[type='email'],
+.buy-wizard input[type='number'],
+.buy-wizard select,
+.buy-wizard textarea {
+  border-radius: 0;
+  border-color: #d4d4d4;
+  background-color: #fff;
+}
+.buy-wizard input[type='text']:focus,
+.buy-wizard input[type='tel']:focus,
+.buy-wizard input[type='email']:focus,
+.buy-wizard input[type='number']:focus,
+.buy-wizard select:focus,
+.buy-wizard textarea:focus {
+  outline: 2px solid #0a0a0a;
+  outline-offset: -1px;
+  box-shadow: none;
+}
+.buy-wizard label.uppercase,
+.buy-wizard .wizard-field label {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: #737373;
+}
+
+/* Celular: hoja lisa (sin la grilla de papel). */
+@media (max-width: 767px) {
+  .buy-wizard .wizard-mobile-body.technical-sheet {
+    background: #f7f7f5;
+  }
+  .buy-wizard .wizard-sheet {
+    border-color: #e5e5e5;
+    background: #fff;
+    box-shadow: none;
+  }
+}
+
+@media (min-width: 768px) {
+  /* Cuerpo sin la hoja técnica: la página entera es la ficha. */
+  .buy-wizard .wizard-mobile-body.technical-sheet {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .buy-wizard .wizard-mobile-body.technical-sheet::before,
+  .buy-wizard .wizard-mobile-body.blueprint-sheet::after {
+    display: none;
+  }
+
+  /*
+   * Línea de cuelgue: el título del paso cuelga a la izquierda (4 de 12) y queda fijo al bajar;
+   * la tarea ocupa la columna del medio (7 de 12); la última columna es aire.
+   */
+  .buy-wizard {
+    --hang-gap: clamp(2rem, 4.5vw, 5.5rem);
+  }
+  .buy-wizard .wizard-hang {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 7fr) minmax(0, 1fr);
+    column-gap: var(--hang-gap);
+    align-items: start;
+    height: auto;
+    overflow: visible;
+  }
+  .buy-wizard .wizard-hang > * {
+    grid-column: 2;
+    min-width: 0;
+  }
+  .buy-wizard .wizard-hang > .wizard-step-heading {
+    grid-column: 1;
+    grid-row: 1 / span 40;
+    position: sticky;
+    top: 6rem;
+    margin: 0 !important;
+  }
+  .buy-wizard .wizard-hang > .wizard-step-heading + * {
+    margin-top: 0 !important;
+  }
+  .buy-wizard .wizard-step-heading[data-eyebrow]::before {
+    content: attr(data-eyebrow);
+    display: block;
+    margin-bottom: 0.75rem;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #737373;
+  }
+  .buy-wizard .wizard-step-heading h2 {
+    margin: 0;
+    font-size: clamp(2.25rem, 4.6vh, 3.25rem);
+    font-weight: 600;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+    color: #0a0a0a;
+    text-wrap: balance;
+  }
+  .buy-wizard .wizard-step-heading p {
+    max-width: 30rem;
+    margin-top: 0.875rem;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: #404040;
+  }
+
+  /* Navegación de abajo (Atrás / seguir): alineada a la columna de la tarea. */
+  .buy-wizard .wizard-nav {
+    margin-left: calc((100% - 2 * var(--hang-gap)) * 4 / 12 + var(--hang-gap));
+    margin-right: calc((100% - 2 * var(--hang-gap)) / 12 + var(--hang-gap));
+    border-top-color: #e5e5e5;
+    background: transparent;
+  }
+  .buy-wizard .wizard-nav button,
+  .buy-wizard .wizard-nav a {
+    min-height: 3.5rem;
+    border-radius: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* Botones principales: negros, en mayúscula, como «Comprar ahora». */
+  .buy-wizard .bg-primary,
+  .buy-wizard .wizard-cta-btn {
+    border-radius: 0;
+    background: #0a0a0a;
+    color: #fff;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .buy-wizard .bg-primary:hover {
+    background: #262626;
+  }
 }

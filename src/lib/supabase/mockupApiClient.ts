@@ -1,3 +1,4 @@
+import { isTestMode, logTestMode, testModeId } from '@/lib/testMode';
 /**
  * Helpers del lado del cliente (browser) para llamar las API de mockups.
  * Usar desde BuyWizard / checkout cuando conectemos la UI.
@@ -22,6 +23,10 @@ export interface MockupSolicitudCreateInput {
 export async function createMockupSolicitud(
   input: MockupSolicitudCreateInput
 ): Promise<{ id: string; nombre_slug: string }> {
+  if (isTestMode()) {
+    logTestMode('base', 'muestra (no se crea)', { material: input.material });
+    return { id: testModeId(), nombre_slug: 'prueba' };
+  }
   const res = await fetch('/api/mockups/solicitudes', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -41,6 +46,10 @@ export async function patchMockupSolicitud(
   id: string,
   patch: Record<string, unknown>
 ): Promise<void> {
+  if (isTestMode()) {
+    logTestMode('base', 'muestra actualizada (no se guarda)', Object.keys(patch));
+    return;
+  }
   const res = await fetch(`/api/mockups/solicitudes/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -56,6 +65,10 @@ export async function uploadMockupImage(
   kind: MockupUploadKind,
   dataUrl: string
 ): Promise<{ path: string; url: string; bucket: string }> {
+  if (isTestMode()) {
+    logTestMode('base', `imagen ${kind} (no se sube)`);
+    return { path: 'prueba', url: dataUrl, bucket: 'prueba' };
+  }
   const res = await fetch(`/api/mockups/solicitudes/${solicitudId}/upload`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -123,6 +136,10 @@ export async function createCheckoutIntent(input: {
   web_checkout_ref: string;
   estado_pago_web: string;
 }> {
+  if (isTestMode()) {
+    logTestMode('pedido', 'pedido (no se crea)', { metodo_pago: input.metodo_pago });
+    throw new Error('Modo prueba: el pedido no se crea. Hasta acá funcionó todo; para comprar de verdad, salí del modo prueba.');
+  }
   const res = await fetch('/api/checkout/intent', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -156,6 +173,10 @@ export async function uploadComprobante(
   ordenId: string,
   file: File
 ): Promise<void> {
+  if (isTestMode()) {
+    logTestMode('base', 'comprobante (no se sube)', { orden: ordenId });
+    return;
+  }
   const form = new FormData();
   form.append('file', file);
   const res = await fetch(`/api/orders/${ordenId}/comprobante`, {
@@ -173,6 +194,10 @@ export async function upsertCliente(input: {
   mail?: string;
   email?: string;
 }): Promise<{ id: string; created: boolean }> {
+  if (isTestMode()) {
+    logTestMode('base', 'cliente (no se crea)');
+    return { id: testModeId(), created: false };
+  }
   const res = await fetch('/api/clientes/upsert', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

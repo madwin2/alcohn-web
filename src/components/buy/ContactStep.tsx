@@ -14,6 +14,8 @@ interface ContactStepProps {
   onChangeLogo?: () => void;
   isProcessing?: boolean;
   processingMessage?: string;
+  /** Etiqueta del paso («Paso 03 de 05»), arriba del título en desktop. */
+  eyebrow?: string;
 }
 
 function ContactStepContent({
@@ -25,6 +27,7 @@ function ContactStepContent({
   onChangeLogo,
   isProcessing = false,
   processingMessage = 'Optimizando tu logo… Generando tu muestra…',
+  eyebrow,
 }: ContactStepProps) {
   const { config } = useMarket();
   const [nombre, setNombre] = useState(initialNombre);
@@ -103,7 +106,7 @@ function ContactStepContent({
   }
 
   return (
-    <div className="wizard-step md:space-y-6 md:[animation:none]">
+    <div className="wizard-step wizard-hang md:space-y-6 md:[animation:none]">
       {logoUrl && (
         <div className="mb-3 flex items-center gap-3 border border-[var(--alcohn-line)] bg-white p-2 pr-3 md:mb-0">
           <div className="flex h-14 w-14 shrink-0 items-center justify-center bg-[var(--alcohn-surface)] p-1">
@@ -127,7 +130,7 @@ function ContactStepContent({
           )}
         </div>
       )}
-      <div className="wizard-step-heading">
+      <div className="wizard-step-heading" data-eyebrow={eyebrow}>
         <h2 className="text-[21px] font-semibold tracking-tight text-neutral-950 md:mb-2 md:text-2xl">
           <span className="md:hidden">¿A dónde te enviamos la muestra?</span>
           <span className="hidden md:inline">Dejanos tus datos y generamos tu muestra ahora</span>

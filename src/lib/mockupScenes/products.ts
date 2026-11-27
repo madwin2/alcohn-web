@@ -408,6 +408,24 @@ export const MOCKUP_PRODUCTS: Record<string, MockupProduct> = {
   },
 
   /* --------------------------------- Pan -------------------------------- */
+  // El uso más común: la tapa del pan de hamburguesa. Primero en la lista.
+  'pan-hamburguesa': {
+    id: 'pan-hamburguesa',
+    material: 'pan',
+    effect: 'pan',
+    label: 'Pan de hamburguesa',
+    sizeText: '10 cm de diámetro',
+    file: 'productos/pan-hamburguesa.webp',
+    // El pan mide ≈ 810 px de lado a lado en la foto: 10 cm → 8,1 px/mm.
+    pxPerMm: 8.1,
+    // La parte alta y lisa de la tapa: más afuera la cúpula cae y la marca se deforma.
+    area: { kind: 'circle', cx: 772, cy: 462, r: 300 },
+    marginMm: 3,
+    corner: 'br',
+    placements: ONLY_CENTER,
+    light: [-0.35, -0.94],
+    burnTexture: 'texturas/pan-quemado.webp',
+  },
   'pan-cookie': {
     id: 'pan-cookie',
     material: 'pan',

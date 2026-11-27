@@ -15,7 +15,7 @@ const MOBILE_STEP_TITLES: Record<string, string> = {
 };
 
 type WizardMobileHeaderProps = {
-  steps: { label: string; key: string }[];
+  steps: { label: string; key: string; title?: string }[];
   currentStep: number;
   onBack?: () => void;
 };
@@ -32,7 +32,7 @@ function WizardMobileHeaderContent({
     Math.min(100, ((currentStep - 1) / Math.max(1, total - 1)) * 100)
   );
   const title = step
-    ? MOBILE_STEP_TITLES[step.key] ?? step.label
+    ? step.title ?? MOBILE_STEP_TITLES[step.key] ?? step.label
     : 'Diseñá tu sello';
   const showBack = currentStep > 1 && Boolean(onBack);
 

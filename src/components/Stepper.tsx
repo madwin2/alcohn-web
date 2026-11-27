@@ -1,9 +1,46 @@
 interface StepperProps {
   steps: { label: string; key: string }[];
   currentStep: number;
+  /** Una sola línea de texto (paso de medida con el estudio, que necesita el alto de la pantalla). */
+  compact?: boolean;
 }
 
-export default function Stepper({ steps, currentStep }: StepperProps) {
+export default function Stepper({ steps, currentStep, compact = false }: StepperProps) {
+  if (compact) {
+    return (
+      <nav className="mb-[clamp(1rem,2.6vh,1.75rem)] border-b border-neutral-200" aria-label="Progreso de compra">
+        <ol className="flex items-end gap-x-[clamp(1.25rem,2.4vw,2.5rem)] overflow-x-auto [scrollbar-width:none]">
+          {steps.map((step, index) => {
+            const stepNumber = index + 1;
+            const isActive = stepNumber === currentStep;
+            const isCompleted = stepNumber < currentStep;
+            return (
+              <li
+                key={step.key}
+                aria-current={isActive ? 'step' : undefined}
+                className={`relative flex h-10 shrink-0 items-center gap-2 whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.12em] ${
+                  isActive
+                    ? 'text-neutral-950 after:absolute after:inset-x-0 after:-bottom-px after:h-px after:bg-neutral-950'
+                    : isCompleted
+                      ? 'text-neutral-700'
+                      : 'text-neutral-400'
+                }`}
+              >
+                <span className="tabular-nums text-neutral-400">{String(stepNumber).padStart(2, '0')}</span>
+                {step.label}
+                {isCompleted && (
+                  <svg className="h-3 w-3 text-[var(--alcohn-bronze-dark)]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.2} d="M5 13l4 4L19 7" />
+                  </svg>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+    );
+  }
+
   const progress = Math.max(0, Math.min(100, ((currentStep - 1) / (steps.length - 1)) * 100));
 
   return (

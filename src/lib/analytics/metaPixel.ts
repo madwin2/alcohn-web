@@ -1,6 +1,7 @@
 'use client';
 
 import type { PurchaseSnapshot } from './purchaseSnapshot';
+import { isTestMode, logTestMode } from '@/lib/testMode';
 
 declare global {
   interface Window {
@@ -66,6 +67,11 @@ function sendOnce(
   attemptsLeft = 15
 ): void {
   if (!META_PIXEL_ID || typeof window === 'undefined') return;
+  if (isTestMode()) {
+    // Solo el primer intento anota (los reintentos esperan a que cargue el pixel).
+    if (attemptsLeft === 15) logTestMode('meta', `${method === 'trackCustom' ? 'custom ' : ''}${eventName}`, params);
+    return;
+  }
 
   if (isFbqReady()) {
     const payload = { ...pageContext(), ...params };

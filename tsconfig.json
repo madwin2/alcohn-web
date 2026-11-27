@@ -35,7 +35,8 @@
     ".next/types/**/*.ts",
     ".next-alt/types/**/*.ts",
     ".next-preview/types/**/*.ts",
-    ".next-preview2/types/**/*.ts"
+    ".next-preview2/types/**/*.ts",
+    ".next-buildcheck/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

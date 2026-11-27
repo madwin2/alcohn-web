@@ -8,6 +8,8 @@
  * URL firmada que devuelve la subida a la muestra, que vence a los 7 días.
  */
 
+import { isTestMode } from '@/lib/testMode';
+
 export const WIZARD_DRAFT_KEY = 'alcohn_wizard_draft_v1';
 export const WIZARD_DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -52,7 +54,8 @@ export function parseWizardDraft(raw: string | null, now = Date.now()): WizardDr
 }
 
 export function loadWizardDraft(entryKey: string): WizardDraft | null {
-  if (typeof window === 'undefined') return null;
+  // Modo prueba: siempre arranca de cero (y no retoma borradores con ids de prueba).
+  if (typeof window === 'undefined' || isTestMode()) return null;
   try {
     const draft = parseWizardDraft(localStorage.getItem(WIZARD_DRAFT_KEY));
     return draft && draft.entryKey === entryKey ? draft : null;
@@ -62,7 +65,7 @@ export function loadWizardDraft(entryKey: string): WizardDraft | null {
 }
 
 export function saveWizardDraft(draft: Omit<WizardDraft, 'v' | 'savedAt'>): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || isTestMode()) return;
   try {
     const payload: WizardDraft = { ...draft, v: 1, savedAt: Date.now() };
     localStorage.setItem(WIZARD_DRAFT_KEY, JSON.stringify(payload));
