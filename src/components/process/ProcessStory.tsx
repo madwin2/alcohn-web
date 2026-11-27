@@ -9,6 +9,7 @@ import { getTrustStats } from '@/data/trustStats';
 import { ALCOHN_LOGO_PATH } from '@/lib/brand/alcohnLogoPath';
 import { prefersReducedMotion } from '@/lib/motion';
 import { MachiningRenderer } from './machiningRenderer';
+import { whenScrollQuiet } from './scrollQuiet';
 import { buildBlueprint } from './blueprint';
 import { STAMP_Q, createStampStage } from './stampStage';
 import { PROCESS_MATERIALS } from './processMaterials';
@@ -42,6 +43,41 @@ import {
   smooth,
   type Camera,
 } from './processGeometry';
+
+/**
+ * Plantilla para calcar: el boceto con solo el grafito, en claro. Es lo mismo que hacía el filtro
+ * SVG `#proc-template` (feColorMatrix), pero calculado una sola vez: un filtro sobre una imagen que
+ * se mueve con la cámara se recalcula en cada cuadro, y en el celular eso traba el scroll.
+ */
+async function bakeTemplate(src: string): Promise<string | null> {
+  try {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return null;
+    ctx.drawImage(img, 0, 0);
+    const data = ctx.getImageData(0, 0, c.width, c.height);
+    const d = data.data;
+    for (let i = 0; i < d.length; i += 4) {
+      // Misma matriz que el filtro: color fijo y alfa según cuán oscuro es el pixel.
+      const a = -0.6378 * (d[i] / 255) - 2.1456 * (d[i + 1] / 255) - 0.2166 * (d[i + 2] / 255) + 1.75;
+      d[i] = 219; // 0,86
+      d[i + 1] = 214; // 0,84
+      d[i + 2] = 204; // 0,80
+      d[i + 3] = Math.round(Math.max(0, Math.min(1, a)) * 255);
+    }
+    ctx.putImageData(data, 0, 0);
+    const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/png'));
+    return blob ? URL.createObjectURL(blob) : null;
+  } catch {
+    return null;
+  }
+}
 
 /*
  * Historia del proceso con el scroll (reemplaza "Lo que hacemos en Alcohn").
@@ -469,6 +505,8 @@ export default function ProcessStory({ designHref, designLabel, casesHref }: Pro
     let mobileClosingBoxes: Box[] = [];
     /** Celular: cuánto baja la foto en el cierre para repartir el aire (ver snapBoxes). */
     let mobileDy = 0;
+    /** Celular: escala de la foto en el cierre, para que llene sus filas (desktop: 80 %). */
+    let mobileStripScale = 0.8;
     const layoutStats = (g: ReturnType<typeof stageGrid>, cols: 2 | 4, matCy: number) => {
       const { cell } = g;
       Object.assign(stripEl.style, { inset: '0', top: '0', transform: 'none', padding: '0' });
@@ -518,66 +556,104 @@ export default function ProcessStory({ designHref, designLabel, casesHref }: Pro
       mobileDy = 0;
       if (!g.desktop) {
         /*
-         * Celular, cierre: de arriba hacia abajo, el nombre del material, la foto (al 80 %), el uso y
-         * el bloque final (título + botones). El bloque final va encerrado en el mat (caja sin
-         * líneas, con las cruces alrededor) y apoyado una fila antes del marco. El resto del alto se
-         * reparte en partes iguales entre los cuatro (aire arriba, entre cada uno y antes del bloque);
-         * para eso la foto baja `mobileDy` al entrar el cierre.
+         * Celular, cierre, armado por filas enteras del mat (de línea a línea): de arriba hacia
+         * abajo, el nombre del material, la foto, el botón de compra, el uso y el bloque final
+         * (título + botones). Cada texto va centrado en su caja (el mat se abre: sin líneas) y entre
+         * dos cajas queda siempre la fila de cruces que comparten, así nada se pisa ni cae sobre
+         * una cruz. Las filas que sobran se reparten como aire entre los grupos. Si no entra todo
+         * (pantallas bajas), primero se achica la foto y después se saca el uso.
+         * La foto baja `mobileDy` y se escala a su alto al entrar el cierre.
          */
         const { cell } = g;
-        const stageTop = stage.getBoundingClientRect().top;
+        const frameTop = matMargin(width);
         const frameBottom = height - matMargin(width);
         // Columnas: de la primera línea adentro del margen a la última; el texto, a 0,75 módulo.
         const bx1 = cx - Math.floor((cx - MOBILE_MARGIN) / cell) * cell;
         const bx2 = cx + Math.floor((cx - MOBILE_MARGIN) / cell) * cell;
         const inset = 0.75 * cell;
         textBox.style.setProperty('--final-pad-m', `${bx1 + inset - MOBILE_MARGIN}px`);
-        // Bloque final.
-        const fh = finalCard.offsetHeight;
-        const lineB = cy + Math.floor((frameBottom - cell - cy) / cell) * cell;
-        const nFinal = Math.ceil((fh + 1.2 * cell) / cell);
-        const boxTop = lineB - nFinal * cell;
-        const textTop = boxTop + (nFinal * cell - fh) / 2;
-        textBox.style.setProperty('--final-dy-m', `${textTop - (height - MOBILE_MARGIN - fh)}px`);
-        const finalBox: Box = { x: bx1, y: boxTop, w: bx2 - bx1, h: nFinal * cell };
-        // Nombre, foto y uso: aire parejo.
         Object.assign(clNote.style, { left: `${bx1 + inset}px`, width: `${bx2 - bx1 - 2 * inset}px` });
+        const fh = finalCard.offsetHeight;
         const th = clTitle.getBoundingClientRect().height;
         const tw = clTitle.getBoundingClientRect().width;
         const nh = clNote.getBoundingClientRect().height;
         const bh = clBuy.getBoundingClientRect().height;
         const bw = clBuy.getBoundingClientRect().width;
-        const mh = 0.8 * leather.h;
-        const buyGap = 16; // el botón va pegado a la foto: es parte del material
-        const top0 = 56; // debajo del contador de pasos
-        const room = boxTop - top0;
-        const used = th + mh + buyGap + bh + nh;
-        const gap = Math.max(16, Math.min(64, (room - used) / 4));
-        const start = top0 + (room - (used + 2 * gap)) / 2;
-        const titleTop = start;
-        const matTop = titleTop + th + gap;
-        const buyTop = matTop + mh + buyGap;
-        const noteTop = buyTop + bh + gap;
+
+        // Filas disponibles: de la primera línea adentro del marco a la última.
+        const lineTop = cy - Math.floor((cy - frameTop - 4) / cell) * cell;
+        const lineBot = cy + Math.floor((frameBottom - 4 - cy) / cell) * cell;
+        const rowsTotal = Math.round((lineBot - lineTop) / cell);
+        /** Filas para un texto de alto `h`, con un poco de aire arriba y abajo. */
+        const rowsFor = (h: number) => Math.max(1, Math.ceil((h + 0.25 * cell) / cell));
+        const nName = rowsFor(th);
+        const nNote = rowsFor(nh);
+        const nFinal = rowsFor(fh);
+        // La foto y su botón de compra son un grupo: la foto toma el alto que queda (hasta el 80 %
+        // del cuero de la presión), con un cuarto de módulo de aire arriba y abajo.
+        const buyGap = 12;
+        const photoFor = (rows: number) => rows * cell - 0.5 * cell - buyGap - bh;
+        const maxPhoto = 0.8 * leather.h;
+        const minPhoto = 2.2 * cell;
+        let showNote = true;
+        let nGroup = rowsTotal - nName - nNote - nFinal;
+        if (photoFor(nGroup) < minPhoto) {
+          showNote = false; // pantalla baja: el uso del material queda en su ficha
+          nGroup = rowsTotal - nName - nFinal;
+        }
+        while (nGroup > 1 && photoFor(nGroup - 1) >= maxPhoto) nGroup -= 1;
+        nGroup = Math.max(1, nGroup);
+        const photoH = Math.max(cell * 0.75, Math.min(maxPhoto, photoFor(nGroup)));
+        if (!showNote) clNote.style.display = 'none';
+
+        // Aire que sobra: arriba, después del grupo de la foto, después del uso y abajo.
+        const spare = Math.max(0, rowsTotal - nName - nGroup - (showNote ? nNote : 0) - nFinal);
+        const slots = showNote ? [1, 2, 0, 3] : [1, 0, 3];
+        const gap = [0, 0, 0, 0];
+        for (let i = 0; i < spare; i += 1) gap[slots[i % slots.length]] += 1;
+        let row = lineTop + gap[0] * cell;
+        const take = (n: number) => {
+          const top = row;
+          row += n * cell;
+          return top;
+        };
+        const nameTop = take(nName);
+        const groupTop = take(nGroup);
+        row += gap[1] * cell;
+        const noteTop = showNote ? take(nNote) : row;
+        row += showNote ? gap[2] * cell : 0;
+        const boxTop = take(nFinal);
+
+        // Dentro del grupo: foto y botón centrados en sus filas.
+        const contentTop = groupTop + (nGroup * cell - (photoH + buyGap + bh)) / 2;
+        const buyTop = contentTop + photoH + buyGap;
+        mobileStripScale = photoH / leather.h;
+        mobileDy = contentTop + photoH / 2 - cy;
+
+        Object.assign(clTitle.style, { left: `${cx - tw / 2}px`, top: `${nameTop + (nName * cell - th) / 2}px` });
         Object.assign(clBuy.style, { left: `${cx - bw / 2}px`, top: `${buyTop}px` });
-        mobileDy = matTop + mh / 2 - cy; // puede subir o bajar
-        Object.assign(clTitle.style, { left: `${cx - tw / 2}px`, top: `${titleTop}px` });
-        clNote.style.top = `${noteTop}px`;
-        // El mat se abre detrás del nombre y del uso (cajas hasta las líneas).
-        const snapM = (r: { left: number; top: number; width: number; height: number }): Box => {
+        clNote.style.top = `${noteTop + (nNote * cell - nh) / 2}px`;
+        const textTop = boxTop + (nFinal * cell - fh) / 2;
+        textBox.style.setProperty('--final-dy-m', `${textTop - (height - MOBILE_MARGIN - fh)}px`);
+
+        // Cajas del mat: de línea a línea en alto; a lo ancho, hasta las líneas que encierran el texto.
+        const span = (left: number, w: number) => {
           const m = 0.3 * cell;
-          const x1 = cx + Math.floor((r.left - m - cx) / cell) * cell;
-          const y1 = cy + Math.floor((r.top - m - cy) / cell) * cell;
-          const x2 = cx + Math.ceil((r.left + r.width + m - cx) / cell) * cell;
-          const y2 = cy + Math.ceil((r.top + r.height + m - cy) / cell) * cell;
-          return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+          const x1 = Math.max(bx1, cx + Math.floor((left - m - cx) / cell) * cell);
+          const x2 = Math.min(bx2, cx + Math.ceil((left + w + m - cx) / cell) * cell);
+          return { x: x1, w: x2 - x1 };
         };
-        const rel = (el: HTMLElement) => {
-          const r = el.getBoundingClientRect();
-          return { left: r.left, top: r.top - stageTop, width: r.width, height: r.height };
-        };
-        mobileClosingBoxes = [snapM(rel(clTitle)), snapM(rel(clNote)), finalBox];
-        layoutStats(g, 2, cy);
-        return null;
+        const wide = { x: bx1, w: bx2 - bx1 };
+        // El botón: de la línea de arriba a la de abajo que lo encierran (sin cruces que asomen).
+        const buyY1 = cy + Math.floor((buyTop - 4 - cy) / cell) * cell;
+        const buyY2 = cy + Math.ceil((buyTop + bh + 4 - cy) / cell) * cell;
+        mobileClosingBoxes = [
+          { ...span(cx - tw / 2, tw), y: nameTop, h: nName * cell },
+          { ...span(cx - bw / 2, bw), y: buyY1, h: buyY2 - buyY1 },
+          ...(showNote ? [{ ...wide, y: noteTop, h: nNote * cell }] : []),
+          { ...wide, y: boxTop, h: nFinal * cell },
+        ];
+        layoutStats(g, 2, cy);        return null;
       }
       const { cell } = g;
       const cells = (v: number) => Math.max(1, Math.ceil(v / cell - 0.15)) * cell;
@@ -928,7 +1004,7 @@ export default function ProcessStory({ designHref, designLabel, casesHref }: Pro
       // textos en las esquinas. En la tira los materiales miden un 20 % menos que el cuero de la
       // presión (6,4 módulos de alto): deja aire arriba para el nombre y abajo para el título.
       const closingIn = smooth(T.final - 0.004, T.final + 0.01, p);
-      const stripScale = 1 - 0.2 * closingIn;
+      const stripScale = 1 - (1 - (width < 1024 ? mobileStripScale : 0.8)) * closingIn;
       leatherCanvas.style.transform = `translate(-50%, calc(-50% + ${(mobileDy * closingIn - exit * 48).toFixed(1)}px)) scale(${((1.012 - 0.012 * pressed - 0.05 * exit) * stripScale).toFixed(4)})`;
       closing.style.opacity = String(closingIn * (1 - exit));
       const choosing = closingIn > 0.5 && exit < 0.5;
@@ -1049,6 +1125,12 @@ export default function ProcessStory({ designHref, designLabel, casesHref }: Pro
     layoutRo.observe(track.closest('[data-home-scroll]') ?? document.body);
     resize();
     frame(performance.now());
+    // Las cajas de texto se miden con la fuente final: si carga después, se vuelve a armar.
+    document.fonts?.ready.then(() => {
+      if (disposed) return;
+      resize();
+      if (!raf) frame(performance.now());
+    });
 
     // Recorridos de fresa y texturas del bronce: se calculan en un momento libre, apenas
     // la sección se acerca, para no trabar ni la carga de la página ni el scroll.
@@ -1056,15 +1138,37 @@ export default function ProcessStory({ designHref, designLabel, casesHref }: Pro
     const prepare = () => {
       if (prepared) return;
       prepared = true;
-      const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
-      const run = () => {
+      // Cada trabajo pesado espera un momento con el scroll quieto, de a uno.
+      const later = (cb: () => void) => {
+        cancelQuiet = whenScrollQuiet(() => {
+          if (!disposed) cb();
+        });
+      };
+      later(() => {
         renderer.prepare();
         shown = -1; // repinta con los recorridos ya calculados
         wake();
-      };
-      if (idle) idle(run);
-      else window.setTimeout(run, 200);
+        later(() => {
+          // Plantilla del vector: ya filtrada, sin filtro SVG por cuadro.
+          bakeTemplate(SKETCH.src).then((url) => {
+            if (!url || disposed) {
+              if (url) URL.revokeObjectURL(url);
+              return;
+            }
+            templateUrl = url;
+            const img = templateG.querySelector('image');
+            img?.setAttribute('href', url);
+            img?.removeAttribute('filter');
+            // El sello 3D se monta (y se calienta) acá, con la entrada todavía quieta, y no en
+            // medio de la animación del vector: armar la escena traba un momento.
+            later(() => setShow3D(true));
+          });
+        });
+      });
     };
+    let cancelQuiet = () => {};
+    let disposed = false;
+    let templateUrl = '';
 
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -1080,6 +1184,9 @@ export default function ProcessStory({ designHref, designLabel, casesHref }: Pro
     io.observe(track);
 
     return () => {
+      disposed = true;
+      cancelQuiet();
+      if (templateUrl) URL.revokeObjectURL(templateUrl);
       stop();
       window.removeEventListener('scroll', wake);
       ro.disconnect();

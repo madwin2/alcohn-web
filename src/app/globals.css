@@ -3334,3 +3334,28 @@ main,
     background: #262626;
   }
 }
+
+/* Celular: la tira de materiales sin filtros. El drop-shadow doble sobre la tira (que se mueve en
+   cada cuadro) y el brightness/saturate de cada foto obligan a Safari a volver a rasterizar todo
+   mientras se scrollea. Las fotos son rectángulos: box-shadow da la misma sombra, y un velo negro
+   oscurece a los vecinos como antes lo hacía el brillo. */
+@media (max-width: 1023px) {
+  .process-leather {
+    filter: none;
+  }
+  .process-leather__img {
+    box-shadow: 0 10px 14px rgba(0, 0, 0, 0.55), 0 2px 3px rgba(0, 0, 0, 0.5);
+  }
+  .process-leather__img > img {
+    filter: none;
+  }
+  .process-leather__img::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #000;
+    opacity: calc(1 - var(--b));
+    transition: opacity 0.6s ease;
+    pointer-events: none;
+  }
+}

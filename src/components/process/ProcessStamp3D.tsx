@@ -5,6 +5,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { BASE_WIDTH, BLOCK_THICKNESS, RELIEF, Stamp, Studio } from '@/components/three/BronzeStamp3D';
 import { STAMP_Q, type StampStage } from './stampStage';
+import { whenScrollQuiet } from './scrollQuiet';
 
 /*
  * Etapa 04 de la historia del proceso: el sello terminado (el mismo modelo 3D de
@@ -205,6 +206,34 @@ function Rig({ stage }: { stage: React.MutableRefObject<StampStage> }) {
   );
 }
 
+/**
+ * Apenas la escena está lista (todavía invisible): en celular saca el brillo anisotrópico del
+ * latón (el shader más caro), compila los shaders y dibuja un cuadro, que también arma el entorno.
+ * Así el primer cuadro visible del sello no traba (antes costaba más de medio segundo).
+ */
+function Warmup({ lite }: { lite: boolean }) {
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const camera = useThree((s) => s.camera);
+  const advance = useThree((s) => s.advance);
+  useEffect(() => {
+    if (lite) {
+      scene.traverse((o) => {
+        const mats = (o as THREE.Mesh).material;
+        for (const m of Array.isArray(mats) ? mats : mats ? [mats] : []) {
+          if (m instanceof THREE.MeshPhysicalMaterial && m.anisotropy > 0) m.anisotropy = 0;
+        }
+      });
+    }
+    // Con el scroll quieto, para que el tirón de compilar no caiga en medio de un arrastre.
+    return whenScrollQuiet(() => {
+      gl.compile(scene, camera);
+      advance(performance.now());
+    });
+  }, [gl, scene, camera, advance, lite]);
+  return null;
+}
+
 export default function ProcessStamp3D({
   stage,
   className,
@@ -231,9 +260,9 @@ export default function ProcessStamp3D({
   return (
     <div className={className} style={{ touchAction: 'pan-y' }}>
       <Canvas
-        // Celular: sombra común (no la suave por PCSS), sin antialias y menos resolución. En una
-        // pantalla de 3x el sello se sigue viendo nítido y la GPU trabaja una fracción.
-        shadows={lite ? true : 'soft'}
+        // Celular: sin sombras (se ahorra dibujar la escena dos veces por cuadro), sin antialias y
+        // menos resolución. En una pantalla de 3x el sello se sigue viendo nítido.
+        shadows={lite ? false : 'soft'}
         dpr={lite ? [1, 1.25] : [1, 1.75]}
         // El contenedor decide si el 3D recibe el mouse (solo mientras se puede arrastrar).
         style={{ pointerEvents: 'inherit' }}
@@ -243,8 +272,16 @@ export default function ProcessStamp3D({
         gl={{ antialias: !lite, alpha: true, toneMapping: THREE.ACESFilmicToneMapping, powerPreference: 'high-performance' }}
       >
         <Suspense fallback={null}>
-          <Studio lighting="hdri-08" background="dark" fog={false} transparent shadowMapSize={lite ? 1024 : 2048} />
+          <Studio
+            lighting="hdri-08"
+            background="dark"
+            fog={false}
+            transparent
+            shadowMapSize={lite ? 1024 : 2048}
+            envResolution={lite ? 256 : 512}
+          />
           <Rig stage={stage} />
+          <Warmup lite={lite} />
         </Suspense>
       </Canvas>
     </div>

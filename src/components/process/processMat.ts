@@ -28,7 +28,13 @@ type MatLayout = {
  * home, así una línea cae justo en cada margen. Antes de eso, unas 32 columnas.
  */
 export const matCell = (width: number) =>
-  width >= 1024 ? (width - 40) / 32 : Math.max(24, Math.min(56, width / 32));
+  width >= 1024
+    ? (width - 40) / 32
+    : width < 768
+      ? // Celular: módulos el doble de grandes (unos 7 × 12 en vez de 14 × 24). Menos líneas y
+        // cruces: la pantalla se lee mejor y hay menos para pintar.
+        Math.max(44, Math.min(56, width / 8))
+      : Math.max(24, Math.min(56, width / 32));
 /** Margen del marco del mat (arriba y abajo; en desktop el mat va de borde a borde a los lados). */
 export const matMargin = (width: number) => (width < 768 ? 16 : Math.round(Math.min(56, matCell(width)) * 0.75));
 /** Marco a los lados: en desktop pegado al borde (los textos usan el margen de 20 px de la home). */

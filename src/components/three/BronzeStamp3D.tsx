@@ -720,6 +720,7 @@ export function Studio({
   fog = true,
   transparent = false,
   shadowMapSize = 2048,
+  envResolution = 512,
 }: {
   lighting: StampLighting;
   background: StampBackground;
@@ -729,6 +730,8 @@ export function Studio({
   transparent?: boolean;
   /** Resolución del mapa de sombra de la luz principal (más chica en celular). */
   shadowMapSize?: number;
+  /** Resolución del entorno (reflejos). Más chica en celular: se nota poco en un sello mate. */
+  envResolution?: number;
 }) {
   const theme = THEMES[background];
   const hdri = lighting === 'paneles' ? null : HDRI[lighting];
@@ -739,7 +742,7 @@ export function Studio({
 
       {hdri ? (
         // Estudio fotográfico real (HDRI) + dos tiras finas que marcan los filos.
-        <Environment files={hdri.file} resolution={512} frames={1} environmentIntensity={hdri.intensity}>
+        <Environment files={hdri.file} resolution={envResolution} frames={1} environmentIntensity={hdri.intensity}>
           <Lightformer form="rect" intensity={6} color="#f4f1ff" position={[5, 1.4, -6]} rotation-y={-Math.PI / 4} scale={[10, 0.2, 1]} />
           <Lightformer form="rect" intensity={3} color="#ffcf8f" position={[-7, 1, 1.5]} rotation-y={Math.PI / 2} scale={[12, 0.15, 1]} />
           {/* softbox cenital: la cara del relieve, inclinada hacia cámara, lo refleja */}
@@ -747,7 +750,7 @@ export function Studio({
           <Lightformer form="rect" intensity={0.8} color="#fff1dc" position={[2.2, 8, 2]} rotation-x={Math.PI / 2} scale={[1.2, 5, 1]} />
         </Environment>
       ) : (
-        <Environment resolution={512} frames={1} environmentIntensity={0.9}>
+        <Environment resolution={envResolution} frames={1} environmentIntensity={0.9}>
           <color attach="background" args={['#0a0807']} />
           {[-8, -4.5, -1, 2.5, 6].map((z, i) => (
             <Lightformer
