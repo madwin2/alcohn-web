@@ -265,24 +265,27 @@ export default function ProductSizeStudio({
   const isWeb = layout === 'web' || (layout === 'auto' && autoWide);
 
   // Logo recortado (para la vista rápida y la proporción).
-  const [logo, setLogo] = useState<{ dataUrl: string; aspect: number } | null>(null);
+  const [logo, setLogo] = useState<{ dataUrl: string; aspect: number; ink: number } | null>(null);
   useEffect(() => {
     let cancelled = false;
     setLogo(null);
     if (!logoUrl) return;
     void trimLogoImageForPreview(logoUrl).then((t) => {
-      if (!cancelled && t) setLogo({ dataUrl: t.dataUrl, aspect: t.widthPx / Math.max(1, t.heightPx) });
+      if (!cancelled && t)
+        setLogo({ dataUrl: t.dataUrl, aspect: t.widthPx / Math.max(1, t.heightPx), ink: t.inkRadiusFrac });
     });
     return () => {
       cancelled = true;
     };
   }, [logoUrl]);
   const aspect = logo?.aspect ?? null;
+  // Hasta dónde llega el dibujo: un logo redondo entra más grande en un producto redondo.
+  const ink = logo?.ink ?? 1;
 
   const range = useMemo(() => (aspect ? longSideRange(aspect) : { min: 10, max: 150 }), [aspect]);
   const maxFit = useMemo(
-    () => (aspect && product ? maxFitLongSide(product, aspect) : null),
-    [aspect, product],
+    () => (aspect && product ? maxFitLongSide(product, aspect, ink) : null),
+    [aspect, product, ink],
   );
 
   // Medida: lado más largo del logo (mm). Es la decisión del cliente: no cambia al cambiar de objeto.
@@ -298,9 +301,9 @@ export default function ProductSizeStudio({
   const place = useMemo(
     () =>
       product && aspect && dims
-        ? resolveProductPlacement(product, aspect, { widthMm: dims.wMm, heightMm: dims.hMm })
+        ? resolveProductPlacement(product, aspect, { widthMm: dims.wMm, heightMm: dims.hMm }, ink)
         : null,
-    [product, aspect, dims?.wMm, dims?.hMm], // eslint-disable-line react-hooks/exhaustive-deps
+    [product, aspect, dims?.wMm, dims?.hMm, ink], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const fits = place?.fits ?? true;
 
@@ -322,7 +325,7 @@ export default function ProductSizeStudio({
   useEffect(() => {
     if (!logoUrl || !product || settledL == null || !aspect) return;
     const { wMm, hMm } = logoMmFromLongSide(aspect, settledL);
-    if (!resolveProductPlacement(product, aspect, { widthMm: wMm, heightMm: hMm }).fits) return;
+    if (!resolveProductPlacement(product, aspect, { widthMm: wMm, heightMm: hMm }, ink).fits) return;
     const key = keyOf(product.id, settledL);
     if (cache.current.has(key)) return;
     const controller = new AbortController();
@@ -334,7 +337,7 @@ export default function ProductSizeStudio({
         fetch('/api/mockups/product', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ logo, objeto: product.id, ladoMayorMm: settledL }),
+          body: JSON.stringify({ logo, objeto: product.id, ladoMayorMm: settledL, tintaFrac: ink }),
           signal: controller.signal,
         }),
       )
@@ -352,7 +355,7 @@ export default function ProductSizeStudio({
       })
       .finally(() => setLoadingKey((k) => (k === key ? null : k)));
     return () => controller.abort();
-  }, [logoUrl, product, settledL, aspect]);
+  }, [logoUrl, product, settledL, aspect, ink]);
 
   const loading = Boolean(fits && currentKey && !current && !failed);
 
@@ -758,7 +761,7 @@ export default function ProductSizeStudio({
 
   const productTile = (p: MockupProduct, extra = '') => {
     const on = p.id === product.id;
-    const pFit = aspect ? maxFitLongSide(p, aspect) : null;
+    const pFit = aspect ? maxFitLongSide(p, aspect, ink) : null;
     const fitsHere = pFit != null && L <= pFit;
     return (
       <button

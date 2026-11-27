@@ -28,7 +28,7 @@ function logoToBuffer(logo: string): Buffer {
  */
 export async function POST(request: NextRequest) {
   try {
-    const { logo, size, objeto, anchoLogoMm, ladoMayorMm, detalle } = await request.json();
+    const { logo, size, objeto, anchoLogoMm, ladoMayorMm, detalle, tintaFrac } = await request.json();
     // Medida: `ladoMayorMm` (lado más largo del logo) o `anchoLogoMm` (ancho del dibujo); el otro lado
     // sale de la proporción del logo. Si no, `size` = placa del sello ("40x20mm").
     const lado = Number(ladoMayorMm);
@@ -52,7 +52,12 @@ export async function POST(request: NextRequest) {
     if (!meta.width || !meta.height || meta.width < 2 || meta.height < 2) {
       throw new Error('No se detectó dibujo en el logo.');
     }
-    const res = await renderProductMockup(prepared, objeto, sizeMm, { zoom: detalle !== false });
+    // `tintaFrac`: hasta dónde llega el dibujo (lo mide el navegador), para decidir igual si entra.
+    const ink = Number(tintaFrac);
+    const res = await renderProductMockup(prepared, objeto, sizeMm, {
+      zoom: detalle !== false,
+      inkRadiusFrac: Number.isFinite(ink) && ink > 0 && ink <= 1 ? ink : undefined,
+    });
     return NextResponse.json({
       success: true,
       imageUrl: `data:image/jpeg;base64,${res.buffer.toString('base64')}`,

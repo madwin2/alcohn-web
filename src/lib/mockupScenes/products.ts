@@ -536,6 +536,11 @@ export function resolveProductPlacement(
   product: MockupProduct,
   logoAspect: number,
   size: { widthMm: number; heightMm: number },
+  /**
+   * Hasta dónde llega el dibujo desde su centro, como fracción de la media diagonal del logo
+   * (1 = hasta las esquinas). Un logo redondo (≈ 0,71) entra más grande en una zona redonda.
+   */
+  inkRadiusFrac = 1,
 ): ProductPlacement {
   // El logo ocupa la placa del sello manteniendo su proporción.
   const s = Math.min(size.widthMm / logoAspect, size.heightMm);
@@ -547,7 +552,8 @@ export function resolveProductPlacement(
 
   if (a.kind === 'circle') {
     const rMm = a.r / ppm;
-    const fits = Math.hypot(wMm / 2, hMm / 2) + m <= rMm;
+    const ink = Math.min(1, Math.max(0.3, inkRadiusFrac));
+    const fits = Math.hypot(wMm / 2, hMm / 2) * ink + m <= rMm;
     return { spot: 'centro', cx: a.cx, cy: a.cy, wMm, hMm, fits };
   }
 
@@ -609,11 +615,11 @@ export function longSideRange(aspect: number): { min: number; max: number } {
 }
 
 /** Lado más largo máximo que entra en el objeto (mm, entero), o null si ni el mínimo entra. */
-export function maxFitLongSide(product: MockupProduct, aspect: number): number | null {
+export function maxFitLongSide(product: MockupProduct, aspect: number, inkRadiusFrac = 1): number | null {
   const { min, max } = longSideRange(aspect);
   for (let L = max; L >= min; L--) {
     const { wMm, hMm } = logoMmFromLongSide(aspect, L);
-    if (resolveProductPlacement(product, aspect, { widthMm: wMm, heightMm: hMm }).fits) return L;
+    if (resolveProductPlacement(product, aspect, { widthMm: wMm, heightMm: hMm }, inkRadiusFrac).fits) return L;
   }
   return null;
 }

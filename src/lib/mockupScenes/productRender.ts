@@ -105,11 +105,50 @@ async function renderCrop(
   return res.buffer;
 }
 
+/**
+ * Hasta dónde llega el dibujo desde el centro de su recuadro, como fracción de la media diagonal
+ * (mismo criterio que `trimLogoImageForPreview` en el navegador). El logo preparado es negro sobre
+ * transparente: es dibujo todo lo que tiene alpha.
+ */
+export async function measureInkRadiusFrac(preparedLogo: Buffer): Promise<number> {
+  const { data, info } = await sharp(preparedLogo)
+    .ensureAlpha()
+    .resize({ width: 400, height: 400, fit: 'inside', withoutEnlargement: true })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width: w, height: h, channels } = info;
+  let minX = w, minY = h, maxX = -1, maxY = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * channels + 3] > 32) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxX < minX) return 1;
+  const midX = (minX + maxX) / 2;
+  const midY = (minY + maxY) / 2;
+  let maxD2 = 0;
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (data[(y * w + x) * channels + 3] <= 32) continue;
+      const dx = Math.abs(x - midX) + 0.5;
+      const dy = Math.abs(y - midY) + 0.5;
+      maxD2 = Math.max(maxD2, dx * dx + dy * dy);
+    }
+  }
+  const halfDiag = Math.hypot((maxX - minX + 1) / 2, (maxY - minY + 1) / 2);
+  return Math.min(1, Math.max(0.3, Math.sqrt(maxD2) / Math.max(1, halfDiag)));
+}
+
 export async function renderProductMockup(
   preparedLogo: Buffer,
   productId: string,
   size: ProductSizeInput,
-  opts?: { zoom?: boolean },
+  opts?: { zoom?: boolean; inkRadiusFrac?: number },
 ): Promise<ProductMockupResult> {
   const product = MOCKUP_PRODUCTS[productId];
   if (!product) throw new Error(`Producto desconocido: ${productId}`);
@@ -124,7 +163,14 @@ export async function renderProductMockup(
   } else {
     sizeMm = size;
   }
-  const place = resolveProductPlacement(product, aspect, sizeMm);
+  // El navegador manda su medición (así los dos deciden igual si entra); si no, se mide acá.
+  const ink =
+    typeof opts?.inkRadiusFrac === 'number' && Number.isFinite(opts.inkRadiusFrac)
+      ? opts.inkRadiusFrac
+      : product.area.kind === 'circle'
+        ? await measureInkRadiusFrac(preparedLogo)
+        : 1;
+  const place = resolveProductPlacement(product, aspect, sizeMm, ink);
 
   // Producto entero: el marcado a una resolución intermedia (la marca se ve más chica).
   const full = { x: 0, y: 0, w: PRODUCT_PHOTO.w, h: PRODUCT_PHOTO.h };

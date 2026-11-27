@@ -10,6 +10,11 @@ export type TrimmedLogoPreview = {
   dataUrl: string;
   widthPx: number;
   heightPx: number;
+  /**
+   * Hasta dónde llega el dibujo desde el centro del recuadro, como fracción de la media diagonal
+   * (1 = llega a las esquinas, como un cuadrado lleno; ≈ 0,71 = un logo redondo).
+   */
+  inkRadiusFrac: number;
 };
 
 /**
@@ -86,21 +91,19 @@ export function trimLogoImageForPreview(src: string): Promise<TrimmedLogoPreview
       let maxY = -1;
       let count = 0;
 
+      const isFgAt = (i: number) => {
+        if (useAlphaMask) return data[i + 3] > 32;
+        const d = colorDist(i);
+        const dr = Math.abs(data[i] - bgR);
+        const dg = Math.abs(data[i + 1] - bgG);
+        const db = Math.abs(data[i + 2] - bgB);
+        return d > 48 || Math.max(dr, dg, db) > 28;
+      };
+
       for (let y = 0; y < ch; y++) {
         for (let x = 0; x < cw; x++) {
           const i = (y * cw + x) * 4;
-          const a = data[i + 3];
-          let isFg = false;
-          if (useAlphaMask) {
-            isFg = a > 32;
-          } else {
-            const d = colorDist(i);
-            const dr = Math.abs(data[i] - bgR);
-            const dg = Math.abs(data[i + 1] - bgG);
-            const db = Math.abs(data[i + 2] - bgB);
-            const maxRgbDiff = Math.max(dr, dg, db);
-            isFg = d > 48 || maxRgbDiff > 28;
-          }
+          const isFg = isFgAt(i);
           if (isFg) {
             count++;
             if (x < minX) minX = x;
@@ -124,6 +127,23 @@ export function trimLogoImageForPreview(src: string): Promise<TrimmedLogoPreview
         return;
       }
 
+      // Alcance del dibujo desde el centro del recuadro (para zonas redondas: pan, plato, llavero…).
+      const midX = (minX + maxX) / 2;
+      const midY = (minY + maxY) / 2;
+      let maxD2 = 0;
+      for (let y = minY; y <= maxY; y++) {
+        for (let x = minX; x <= maxX; x++) {
+          if (!isFgAt((y * cw + x) * 4)) continue;
+          // Borde exterior del píxel: el que queda más lejos del centro.
+          const dx = Math.abs(x - midX) + 0.5;
+          const dy = Math.abs(y - midY) + 0.5;
+          const d2 = dx * dx + dy * dy;
+          if (d2 > maxD2) maxD2 = d2;
+        }
+      }
+      const halfDiag = Math.hypot(boxW / 2, boxH / 2);
+      const inkRadiusFrac = Math.min(1, Math.max(0.3, Math.sqrt(maxD2) / Math.max(1, halfDiag)));
+
       const out = document.createElement('canvas');
       out.width = boxW;
       out.height = boxH;
@@ -138,6 +158,7 @@ export function trimLogoImageForPreview(src: string): Promise<TrimmedLogoPreview
         dataUrl: out.toDataURL('image/png'),
         widthPx: boxW,
         heightPx: boxH,
+        inkRadiusFrac,
       });
     };
     img.onerror = () => resolve(null);
