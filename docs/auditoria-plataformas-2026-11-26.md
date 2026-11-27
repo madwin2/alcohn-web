@@ -65,7 +65,7 @@ Paid Social trae el 75 % de las sesiones (1.853) con 20 s de interacción media 
 
 ## ✅ Correcciones del 26/11 (noche)
 
-- **Feed por URL pública:** `/feeds/google-merchant-products.tsv` y `-cl/-pe/-co/-mx.tsv` se generan desde los datos de la web (`src/lib/merchantFeed.ts`, ruta `src/app/feeds/[file]/route.ts`). Probado en local: responde 200, y un nombre inexistente da 404. **Está en el commit local `2411fae`, todavía sin push.**
+- **Feed por URL pública:** `/feeds/google-merchant-products.tsv` y `-cl/-pe/-co/-mx.tsv` se generan desde los datos de la web (`src/lib/merchantFeed.ts`, ruta `src/app/feeds/[file]/route.ts`). Probado en local: responde 200, y un nombre inexistente da 404. Commit `2411fae`, publicado el 26/11: en producción responde 200 con 21 productos y sin escudos.
 - **Escudos fuera del feed:** se excluye la colección `futbol` (Boca, River, Independiente, Racing, Central, Newell's, AFA). El feed AR queda con 21 productos. En la web siguen a la venta.
 - **Feed AR subido a mano a Merchant Center** (fuente `google-merchant-products.tsv`): pasó de 1 a 22 productos (21 nuevos + 1 viejo que Merchant vence en 3 días).
 - **Soft 404:** `/sellos/estandar/<inexistente>` ahora devuelve 404 (`notFound()` en el layout). Probado en local con user-agent de Googlebot: `madera-nudos` da 404 y `mate` da 200. Entra en el mismo commit.
