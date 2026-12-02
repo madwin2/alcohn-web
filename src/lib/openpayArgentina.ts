@@ -286,6 +286,95 @@ export async function getOpenpayOrderStatus(openpayOrderId: string): Promise<Ope
   };
 }
 
+export interface OpenpayPaymentAttempt {
+  /** IN_PROGRESS | APPROVED | DENIED | ERROR | REFUNDED (según la doc de Openpay). */
+  status: string;
+  /** Con este número se busca el intento (y el motivo del rechazo) en el panel de Openpay. */
+  referenceNumber: string | null;
+}
+
+/**
+ * Intentos de pago de una orden, incluidos los rechazados.
+ * `GET /api/v2/orders/{uuid}` solo muestra el pago aprobado; la vista v4 del mismo
+ * link (`GET /api/v4/payments/links/{uuid}`) lista cada intento con su estado.
+ * Openpay no expone el motivo del rechazo por API: solo el estado y la referencia.
+ */
+export async function getOpenpayPaymentAttempts(
+  openpayOrderId: string
+): Promise<OpenpayPaymentAttempt[]> {
+  const env = getOpenpayEnv();
+  const token = await fetchAccessToken(env);
+  const { checkoutApiBase } = getEndpoints(env);
+
+  const res = await fetch(
+    `${checkoutApiBase}/api/v4/payments/links/${encodeURIComponent(openpayOrderId)}`,
+    {
+      method: 'GET',
+      headers: { Accept: 'application/json', Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    }
+  );
+  const text = await res.text();
+  if (!res.ok) {
+    throw new Error(`Openpay consultar intentos falló (${res.status}): ${text.slice(0, 200)}`);
+  }
+  let json: unknown;
+  try {
+    json = text ? JSON.parse(text) : {};
+  } catch {
+    throw new Error(`Openpay consultar intentos: respuesta no JSON (${res.status})`);
+  }
+
+  const root = json as { data?: { attributes?: Record<string, unknown> } & Record<string, unknown> };
+  const attrs = (root.data?.attributes ?? root.data ?? json) as Record<string, unknown>;
+  const payments = Array.isArray(attrs.payments) ? attrs.payments : [];
+
+  return payments.flatMap((p): OpenpayPaymentAttempt[] => {
+    if (!p || typeof p !== 'object') return [];
+    const { status, reference_number } = p as { status?: unknown; reference_number?: unknown };
+    if (typeof status !== 'string') return [];
+    return [
+      {
+        status: status.toUpperCase(),
+        referenceNumber: typeof reference_number === 'string' ? reference_number : null,
+      },
+    ];
+  });
+}
+
+const ATTEMPT_LABELS: Record<string, [singular: string, plural: string]> = {
+  DENIED: ['rechazado por el banco o la tarjeta', 'rechazados por el banco o la tarjeta'],
+  ERROR: ['con error en la pasarela', 'con error en la pasarela'],
+};
+
+/**
+ * Resume los intentos fallidos para guardarlos en `ordenes.pago_error_codigo` /
+ * `pago_error_mensaje`. Devuelve null si no hubo intentos fallidos.
+ */
+export function summarizeOpenpayFailedAttempts(
+  attempts: OpenpayPaymentAttempt[]
+): { codigo: string; mensaje: string } | null {
+  const failed = attempts.filter((a) => a.status in ATTEMPT_LABELS);
+  if (failed.length === 0) return null;
+
+  const last = failed[failed.length - 1];
+  const counts = Object.keys(ATTEMPT_LABELS)
+    .map((s) => {
+      const n = failed.filter((a) => a.status === s).length;
+      if (n === 0) return null;
+      const [one, many] = ATTEMPT_LABELS[s];
+      return n === 1 ? `1 intento ${one} (${s})` : `${n} intentos ${many} (${s})`;
+    })
+    .filter(Boolean)
+    .join(', ');
+  const refs = failed.map((a) => a.referenceNumber).filter(Boolean);
+  const refText = refs.length
+    ? ` Ref. Openpay: ${refs.join(', ')}. El motivo exacto se ve en el panel de Openpay con esa referencia.`
+    : '';
+
+  return { codigo: last.status, mensaje: `Openpay: ${counts}.${refText}`.slice(0, 1000) };
+}
+
 export async function createOpenpayCheckoutOrder(
   input: CreateOpenpayCheckoutInput
 ): Promise<CreateOpenpayCheckoutResult> {

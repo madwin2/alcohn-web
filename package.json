@@ -14,6 +14,7 @@
     "feed:merchant": "tsx scripts/generate-merchant-feed.ts",
     "feed:merchant:latam": "tsx scripts/generate-merchant-feed-latam.ts",
     "feed:pinterest": "tsx scripts/generate-pinterest-feed.ts",
+    "openpay:rechazos": "tsx scripts/openpay-rechazos.ts",
     "test": "vitest run",
     "test:watch": "vitest"
   },

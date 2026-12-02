@@ -20,6 +20,7 @@ import { NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getSupabaseAdmin, isSupabaseConfigured } from '@/lib/supabase/admin';
 import { getOpenpayOrderStatus, isOpenpaySimulateSuccessEnabled } from '@/lib/openpayArgentina';
+import { recordOpenpayFailedAttempts } from '@/lib/openpayAttemptsRecord';
 import {
   buildSellosInsertsFromCart,
   enrichCartItemsWithItemType,
@@ -114,6 +115,7 @@ async function verifyPaymentBeforeConfirm(
   try {
     const status = await getOpenpayOrderStatus(row.openpay_order_id);
     if (status.paid) return null;
+    await recordOpenpayFailedAttempts(supabase, ordenId, row.openpay_order_id);
     return pending(`openpay_${(status.orderStatus ?? 'sin_estado').toLowerCase()}`);
   } catch (e) {
     console.error('[confirmar-pago] verificar Openpay', e instanceof Error ? e.message : e);
