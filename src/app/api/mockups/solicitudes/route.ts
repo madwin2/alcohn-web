@@ -30,6 +30,7 @@ import { getSupabaseAdmin, isSupabaseConfigured } from '@/lib/supabase/admin';
 import { normalizePhoneAR } from '@/lib/supabase/phone';
 import { normalizeEmail, toSlug } from '@/lib/supabase/contact';
 import type { MockupMaterial } from '@/lib/supabase/types';
+import { readAdTouchFromRequest } from '@/lib/analytics/adTouch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -118,7 +119,8 @@ export async function POST(req: Request) {
   const whatsapp = normalizePhoneAR(asString(body.whatsapp));
   const email = normalizeEmail(asString(body.email));
   const clienteId = asUuid(body.cliente_id);
-  const metadataWeb = asRecord(body.metadata_web) ?? {};
+  // De qué anuncio vino (UTM + clic de Meta): para atribuir la venta aunque se cierre por WhatsApp.
+  const metadataWeb = { ...(asRecord(body.metadata_web) ?? {}), ...readAdTouchFromRequest(req) };
   const webSessionId = asString(body.web_session_id);
   const medidasCotizacion = body.medidas_cotizacion_json ?? null;
 
