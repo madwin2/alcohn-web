@@ -14,6 +14,13 @@
  * Solo marca `pagado` si Openpay confirma el cobro (ver `verifyPaymentBeforeConfirm`).
  * Si todavía no está confirmado responde 202 `{ pending: true }`; el webhook de
  * Openpay vuelve a llamar esta ruta cuando el pago se acredita.
+ *
+ * Los sellos los crea Alcohn AI: al pasar la orden a `pagado`, un trigger de la
+ * base llama a la Edge Function `confirm-web-order`, que arma los sellos (con seña,
+ * medida y logo) y manda el WhatsApp. Si esta ruta también los insertaba, las dos
+ * corrían a la vez y el pedido quedaba con ítems duplicados. Por eso acá solo se
+ * insertan como respaldo, si pasaron `APP_SELLOS_GRACE_MS` desde el pago y la app
+ * no los creó.
  */
 
 import { NextResponse } from 'next/server';
@@ -54,6 +61,15 @@ function readEnvioCosto(notasWeb: unknown): number {
   const n = (notasWeb as { envio_costo?: unknown }).envio_costo;
   const v = typeof n === 'number' ? n : typeof n === 'string' ? Number(n) : 0;
   return Number.isFinite(v) && v > 0 ? v : 0;
+}
+
+/** Tiempo que se le da a Alcohn AI para crear los sellos antes de usar el respaldo. */
+const APP_SELLOS_GRACE_MS = 5 * 60 * 1000;
+
+function paidWithinGrace(pagoConfirmadoAt: string | null, nowMs: number): boolean {
+  if (!pagoConfirmadoAt) return false;
+  const t = Date.parse(pagoConfirmadoAt);
+  return Number.isFinite(t) && nowMs - t < APP_SELLOS_GRACE_MS;
 }
 
 function cartLineKey(item: CartLineForDb): string {
@@ -159,20 +175,25 @@ export async function POST(_req: Request, { params }: RouteContext) {
     } as never)
     .eq('id', params.id)
     .neq('estado_pago_web', 'pagado')
-    .select('id, estado_pago_web, carrito_json, mockup_solicitud_id, notas_web')
+    .select('id')
     .maybeSingle();
 
   if (claimErr) {
     return NextResponse.json({ error: claimErr.message }, { status: 500 });
   }
 
-  let orden: OrdenRow | null = claimed as OrdenRow | null;
+  if (claimed) {
+    // Recién pagada: el trigger ya llamó a Alcohn AI, que crea los sellos.
+    return NextResponse.json({ ok: true, sellos_por: 'app' });
+  }
+
+  let orden: OrdenRow | null = null;
   let completingMissing = false;
 
-  if (!orden) {
+  {
     const { data: existing, error: exErr } = await supabase
       .from('ordenes')
-      .select('id, estado_pago_web, carrito_json, mockup_solicitud_id, notas_web')
+      .select('id, estado_pago_web, carrito_json, mockup_solicitud_id, notas_web, pago_confirmado_at')
       .eq('id', params.id)
       .maybeSingle();
 
@@ -183,6 +204,12 @@ export async function POST(_req: Request, { params }: RouteContext) {
       return NextResponse.json({ error: 'Orden no encontrada' }, { status: 404 });
     }
     orden = existing as OrdenRow;
+
+    // Segunda llamada (página de éxito + aviso de Openpay): la app todavía puede
+    // estar creando los sellos; no competir con ella.
+    if (paidWithinGrace((existing as { pago_confirmado_at: string | null }).pago_confirmado_at, Date.now())) {
+      return NextResponse.json({ ok: true, already_paid: true, sellos_por: 'app' });
+    }
 
     const { data: existingSellos, error: existingErr } = await supabase
       .from('sellos')
