@@ -8,6 +8,10 @@ import {
   createPageMetadata,
 } from '@/lib/seo';
 import StampProductPage from '@/components/sellos/StampProductPage';
+import { getStampCategoryQuotes } from '@/lib/cotizador/categoryQuotesServer';
+
+/** La tabla de precios sale del catálogo: se regenera cada hora para seguir los cambios de precio. */
+export const revalidate = 3600;
 
 type PageParams = {
   params: {
@@ -43,7 +47,7 @@ export function generateMetadata({ params }: PageParams): Metadata {
   });
 }
 
-export default function SelloUseCasePage({ params }: PageParams) {
+export default async function SelloUseCasePage({ params }: PageParams) {
   const useCase = getStampUseCaseBySlug(params.slug);
 
   if (!useCase) {
@@ -88,7 +92,7 @@ export default function SelloUseCasePage({ params }: PageParams) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd) }}
       />
-      <StampProductPage useCase={useCase} />
+      <StampProductPage useCase={useCase} sizeQuotes={await getStampCategoryQuotes()} />
     </>
   );
 }

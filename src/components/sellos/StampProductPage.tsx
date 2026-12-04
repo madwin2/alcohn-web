@@ -21,6 +21,68 @@ import { getStampUsageGuideBySlug } from '@/data/stampUsageGuides';
 import { INSTALLMENTS_WITHOUT_INTEREST, TRANSFER_DISCOUNT_PERCENT } from '@/lib/installments';
 import { FREE_SHIPPING_MIN_STAMPS } from '@/lib/shipping/freeShipping';
 import { getProductCarouselImages } from '@/lib/stampProductCarousel';
+import { FALLBACK_QUOTES, type CategoryQuote } from '@/lib/stampCategoryQuotes';
+import { STAMP_SIZE_CATEGORIES, formatMeasureCm } from '@/lib/stampSizeCategories';
+
+const formatArs = (value: number) => `$ ${value.toLocaleString('es-AR')}`;
+
+/**
+ * Medidas y precios por tamaño, en el HTML del servidor: es lo que responden buscadores e IA
+ * cuando alguien pregunta cuánto sale un sello. El precio final igual lo calcula el cotizador.
+ */
+function SizePriceTable({ quotes }: { quotes: CategoryQuote[] }) {
+  return (
+    <div className="max-w-xl space-y-6">
+      <p>
+        El precio depende del tamaño del sello, no del diseño. La medida es la máxima: ajustamos tu logo adentro,
+        sin deformarlo.
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-left text-[13.5px]">
+          <caption className="sr-only">Precio del sello de bronce según su tamaño</caption>
+          <thead>
+            <tr className="border-b border-neutral-300 text-[11px] uppercase tracking-[0.12em] text-neutral-500">
+              <th scope="col" className="py-2 pr-3 font-semibold">Tamaño y medidas</th>
+              <th scope="col" className="py-2 pr-3 font-semibold">Transferencia</th>
+              <th scope="col" className="py-2 font-semibold">Tarjeta</th>
+            </tr>
+          </thead>
+          <tbody>
+            {quotes.map((quote) => {
+              const category = STAMP_SIZE_CATEGORIES.find((c) => c.key === quote.key);
+              return (
+                <tr key={quote.key} className="border-b border-neutral-200 align-top">
+                  <th scope="row" className="py-3 pr-3 font-semibold text-neutral-950">
+                    {category?.label ?? quote.key}
+                    {category?.idealFor ? (
+                      <span className="mt-0.5 block text-[12px] font-normal leading-snug text-neutral-600">
+                        {category.idealFor}
+                      </span>
+                    ) : null}
+                    <span className="mt-1.5 block text-[12px] font-normal leading-snug text-neutral-500 tabular-nums">
+                      Medidas: {quote.measures.map((m) => formatMeasureCm(m.ancho, m.largo)).join(' · ')}
+                    </span>
+                  </th>
+                  <td className="whitespace-nowrap py-3 pr-3 font-semibold tabular-nums text-neutral-950">{formatArs(quote.transferPrice)}</td>
+                  <td className="whitespace-nowrap py-3 tabular-nums">
+                    {formatArs(quote.price)}
+                    <span className="block whitespace-normal text-[12px] text-neutral-600">
+                      {INSTALLMENTS_WITHOUT_INTEREST} cuotas sin interés
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-[13px] text-neutral-600">
+        Precios en pesos argentinos. Pagando por transferencia tenés {TRANSFER_DISCOUNT_PERCENT}% de descuento; envío
+        gratis desde {FREE_SHIPPING_MIN_STAMPS} sellos.
+      </p>
+    </div>
+  );
+}
 
 /** Usos donde se marcan nombres o fechas variables: enlazan al abecedario desde las FAQ. */
 const USE_CASES_WITH_ABECEDARIO_LINK = new Set(['para-cuero', 'para-madera']);
@@ -77,7 +139,15 @@ function LeadTimeBadges({ className = '' }: { className?: string }) {
  * pantalla completa, una debajo de otra) y a la derecha un panel fijo que entra entero en la
  * pantalla, sin scroll propio. En celular: carrusel arriba y la compra debajo.
  */
-export default function StampProductPage({ useCase }: { useCase: StampUseCase }) {
+export default function StampProductPage({
+  useCase,
+  sizeQuotes,
+}: {
+  useCase: StampUseCase;
+  /** Precios por tamaño leídos en el servidor; si faltan, se usan los de respaldo. */
+  sizeQuotes?: CategoryQuote[];
+}) {
+  const quotes = sizeQuotes ?? STAMP_SIZE_CATEGORIES.map((cat) => FALLBACK_QUOTES[cat.key]);
   const material = materialInSentence(useCase.material);
   const depthSpec = getStampDepthSpec(useCase.slug);
   const usageGuide = getStampUsageGuideBySlug(useCase.usageGuideSlug ?? useCase.slug);
@@ -148,17 +218,15 @@ export default function StampProductPage({ useCase }: { useCase: StampUseCase })
     },
     {
       id: 'envio',
-      title: 'Envío y pagos',
+      title: 'Precios y envío',
       content: (
-        <ul className="max-w-xl space-y-2.5">
-          <li>Fabricamos tu sello en 72 hs hábiles y lo enviamos a todo el país.</li>
-          <li>Envío gratis llevando {FREE_SHIPPING_MIN_STAMPS} sellos o más.</li>
-          <li>
-            {TRANSFER_DISCOUNT_PERCENT}% de descuento pagando por transferencia, o {INSTALLMENTS_WITHOUT_INTEREST}{' '}
-            cuotas sin interés con tarjeta.
-          </li>
-          <li>Si no subiste el logo, nos lo mandás por WhatsApp después de comprar.</li>
-        </ul>
+        <div className="space-y-6">
+          <SizePriceTable quotes={quotes} />
+          <ul className="max-w-xl space-y-2.5">
+            <li>Fabricamos tu sello en 72 hs hábiles y lo enviamos a todo el país.</li>
+            <li>Si no subiste el logo, nos lo mandás por WhatsApp después de comprar.</li>
+          </ul>
+        </div>
       ),
     },
     {

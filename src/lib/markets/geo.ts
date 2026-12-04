@@ -21,7 +21,7 @@ const PRODUCT_SLUG_TO_SELLOS: Record<string, string> = {
 };
 
 const BOT_USER_AGENT =
-  /googlebot|bingbot|yandex|baiduspider|facebookexternalhit|twitterbot|linkedinbot|slackbot|whatsapp|applebot|semrushbot|ahrefsbot|petalbot|duckduckbot/i;
+  /googlebot|bingbot|yandex|baiduspider|facebookexternalhit|twitterbot|linkedinbot|slackbot|whatsapp|applebot|semrushbot|ahrefsbot|petalbot|duckduckbot|oai-searchbot|chatgpt-user|gptbot|perplexitybot|perplexity-user|claudebot|claude-searchbot|claude-user|ccbot|google-extended|bytespider|amazonbot/i;
 
 export function marketPrefCookieOptions(market: MarketCode): {
   name: string;

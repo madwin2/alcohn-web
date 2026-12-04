@@ -37,7 +37,7 @@ const internationalStaticRoutes = [
   '/faq',
   '/sobre-alcohn',
   '/contacto',
-  '/buy',
+  // Sin '/buy': el configurador es noindex en todos los países.
   '/politica-envios',
   '/politica-devoluciones',
   '/terminos',

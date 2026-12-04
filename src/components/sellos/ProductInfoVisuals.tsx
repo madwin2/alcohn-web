@@ -96,22 +96,33 @@ export function UsageGuidePanel({ guide }: { guide: StampUsageGuide }) {
           </div>
         ) : null}
 
-        <ol className="divide-y divide-neutral-200 border-y border-neutral-200">
-          {method.bullets.map((bullet, i) => (
-            <li key={bullet} className="grid grid-cols-[2rem_1fr] gap-2 py-3.5">
-              <span className="pl-1 pt-px text-[11px] font-semibold tabular-nums text-neutral-400">
-                {String(i + 1).padStart(2, '0')}
-              </span>
-              <span className="text-[14px] leading-relaxed text-neutral-800">{bullet}</span>
-            </li>
-          ))}
-        </ol>
+        {/* Todos los métodos van en el HTML (buscadores e IA los leen); solo se ve el elegido. */}
+        {guide.methods.map((item, methodIndex) => (
+          <div
+            key={item.id}
+            role={guide.methods.length > 1 ? 'tabpanel' : undefined}
+            aria-label={item.label}
+            hidden={methodIndex !== index}
+            className={methodIndex === index ? 'block' : 'hidden'}
+          >
+            <ol className="divide-y divide-neutral-200 border-y border-neutral-200">
+              {item.bullets.map((bullet, i) => (
+                <li key={bullet} className="grid grid-cols-[2rem_1fr] gap-2 py-3.5">
+                  <span className="pl-1 pt-px text-[11px] font-semibold tabular-nums text-neutral-400">
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <span className="text-[14px] leading-relaxed text-neutral-800">{bullet}</span>
+                </li>
+              ))}
+            </ol>
 
-        {method.note ? (
-          <p className="mt-4 border-l-2 border-[var(--alcohn-bronze)] bg-[rgba(184,132,79,0.06)] px-4 py-3 text-[13.5px] font-medium text-neutral-900">
-            {method.note}
-          </p>
-        ) : null}
+            {item.note ? (
+              <p className="mt-4 border-l-2 border-[var(--alcohn-bronze)] bg-[rgba(184,132,79,0.06)] px-4 py-3 text-[13.5px] font-medium text-neutral-900">
+                {item.note}
+              </p>
+            ) : null}
+          </div>
+        ))}
       </div>
     </div>
   );

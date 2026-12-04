@@ -81,7 +81,8 @@ export default function ProductInfoSections({
           {sections.map((section) => (
             <details key={section.id} className={`group border-b border-neutral-200 ${section.mobileOnly ? 'md:hidden' : ''}`}>
               <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-semibold text-neutral-950 [&::-webkit-details-marker]:hidden">
-                {section.title}
+                {/* H2 real: estructura la ficha para buscadores e IA (el contenido ya está en el HTML). */}
+                <h2 className="text-[15px] font-semibold">{section.title}</h2>
                 <span aria-hidden className="text-xl font-normal text-neutral-500 transition-transform duration-200 group-open:rotate-45">
                   +
                 </span>

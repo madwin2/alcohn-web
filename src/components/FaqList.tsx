@@ -28,6 +28,7 @@ function FaqListContent({ faqs }: FaqListProps) {
                 onClick={() => toggle(index)}
                 className="flex w-full items-start justify-between gap-6 p-5 text-left transition-colors hover:bg-white md:p-6"
                 aria-expanded={isOpen}
+                aria-controls={`faq-answer-${index}`}
               >
                 <span className="grid grid-cols-[42px_1fr] gap-4">
                   <span className="craft-label pt-1">{String(index + 1).padStart(2, '0')}</span>
@@ -42,14 +43,17 @@ function FaqListContent({ faqs }: FaqListProps) {
                 </span>
               </button>
 
-              {isOpen && (
-                <div className="grid grid-cols-[42px_1fr] gap-4 px-5 pb-6 md:px-6">
-                  <span />
-                  <p className="max-w-3xl text-sm leading-relaxed text-neutral-700">
-                    {faq.answer}
-                  </p>
-                </div>
-              )}
+              {/* Siempre en el HTML (para buscadores e IA); solo se oculta visualmente. */}
+              <div
+                id={`faq-answer-${index}`}
+                hidden={!isOpen}
+                className={`${isOpen ? 'grid' : 'hidden'} grid-cols-[42px_1fr] gap-4 px-5 pb-6 md:px-6`}
+              >
+                <span />
+                <p className="max-w-3xl text-sm leading-relaxed text-neutral-700">
+                  {faq.answer}
+                </p>
+              </div>
             </div>
           );
         })}
