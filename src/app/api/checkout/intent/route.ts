@@ -215,10 +215,12 @@ export async function POST(req: Request) {
     }
   }
 
-  // La muestra del pedido viene de la sesión del generador (sessionStorage). Si
-  // se perdió (otra pestaña, volvió otro día), se toma la de la línea del
-  // carrito: sin esto la orden quedaba sin muestra y el sello sin logo en la
-  // app (07/12/2026, Walter +54 2267 63-3379).
+  // Muestra del pedido. Manda la que trae la línea del carrito: es la del logo
+  // que el cliente está comprando. La de la sesión del generador (sessionStorage)
+  // se pierde si compra en otra pestaña o vuelve otro día, y puede ser de otra
+  // muestra vieja. Sin esto la orden quedaba sin muestra y el sello sin logo en
+  // la app (07/12/2026, Walter +54 2267 63-3379). Con varias muestras distintas
+  // en el carrito, cada sello usa la suya y acá queda la de la sesión.
   const lineMockupIds = Array.from(
     new Set(
       items
@@ -226,12 +228,16 @@ export async function POST(req: Request) {
         .filter((id): id is string => typeof id === 'string' && isUuid(id))
     )
   );
-  let mockupId =
+  const sessionMockupId =
     typeof body.mockup_solicitud_id === 'string' && isUuid(body.mockup_solicitud_id)
       ? body.mockup_solicitud_id
-      : lineMockupIds.length === 1
+      : null;
+  let mockupId =
+    lineMockupIds.length === 1
+      ? lineMockupIds[0]
+      : lineMockupIds.length > 1 && sessionMockupId && !lineMockupIds.includes(sessionMockupId)
         ? lineMockupIds[0]
-        : null;
+        : sessionMockupId;
 
   if (mockupId) {
     const { data: mockup, error: mockErr } = await supabase
