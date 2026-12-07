@@ -215,10 +215,23 @@ export async function POST(req: Request) {
     }
   }
 
+  // La muestra del pedido viene de la sesión del generador (sessionStorage). Si
+  // se perdió (otra pestaña, volvió otro día), se toma la de la línea del
+  // carrito: sin esto la orden quedaba sin muestra y el sello sin logo en la
+  // app (07/12/2026, Walter +54 2267 63-3379).
+  const lineMockupIds = Array.from(
+    new Set(
+      items
+        .map((i) => i.mockupSolicitudId ?? null)
+        .filter((id): id is string => typeof id === 'string' && isUuid(id))
+    )
+  );
   let mockupId =
     typeof body.mockup_solicitud_id === 'string' && isUuid(body.mockup_solicitud_id)
       ? body.mockup_solicitud_id
-      : null;
+      : lineMockupIds.length === 1
+        ? lineMockupIds[0]
+        : null;
 
   if (mockupId) {
     const { data: mockup, error: mockErr } = await supabase
