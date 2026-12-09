@@ -8,6 +8,7 @@ import GoogleCustomerReviewsOptIn from '@/components/GoogleCustomerReviewsOptIn'
 import { trackMetaCustomEvent } from '@/lib/analytics/metaPixel';
 import { consumePurchaseSnapshot } from '@/lib/analytics/purchaseSnapshot';
 import PendingLogoWhatsapp from '@/components/checkout/PendingLogoWhatsapp';
+import OrderTrackingEmbed from '@/components/pedido/OrderTrackingEmbed';
 
 function TransferenciaConfirmacionContent() {
   const searchParams = useSearchParams();
@@ -36,9 +37,8 @@ function TransferenciaConfirmacionContent() {
     });
   }, [ordenId]);
 
-  return (
+  const simple = (
     <div className="min-h-screen bg-white py-16">
-      <GoogleCustomerReviewsOptIn orderId={ordenId} deliveryCountry="AR" />
       <div className="container mx-auto max-w-2xl px-4 py-16 text-center md:px-8">
         <div className="mx-auto mb-6 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50">
           <svg
@@ -78,6 +78,25 @@ function TransferenciaConfirmacionContent() {
         </Link>
       </div>
     </div>
+  );
+
+  // La confirmación es la página del pedido (pago en verificación hasta que validemos la transferencia).
+  return (
+    <>
+      <GoogleCustomerReviewsOptIn orderId={ordenId} deliveryCountry="AR" />
+      <OrderTrackingEmbed
+        orderId={ordenId}
+        fallback={simple}
+        heroExtra={
+          <>
+            <p className="text-[14px] text-neutral-700">
+              Registramos tu comprobante de transferencia. Lo revisamos y te confirmamos el pago por WhatsApp.
+            </p>
+            <PendingLogoWhatsapp orderId={ordenId} />
+          </>
+        }
+      />
+    </>
   );
 }
 

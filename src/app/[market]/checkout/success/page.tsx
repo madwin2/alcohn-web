@@ -14,6 +14,7 @@ import { marketPath } from '@/lib/markets/paths';
 import type { InternationalMarketCode } from '@/lib/markets/types';
 import { useMarket } from '@/contexts/MarketContext';
 import { localizeTree } from '@/lib/markets/localizeTree';
+import OrderTrackingEmbed from '@/components/pedido/OrderTrackingEmbed';
 
 const META_PE_PENDING_PREFIX = 'alcohn_meta_pe_pending_';
 const META_PE_FIRED_PREFIX = 'alcohn_meta_pe_purchase_';
@@ -167,9 +168,8 @@ function InternationalCheckoutSuccessContent() {
     };
   }, [ordenId]);
 
-  return (
+  const simple = (
     <div className="atelier-page min-h-screen py-16">
-      <GoogleCustomerReviewsOptIn orderId={ordenId} deliveryCountry={getMarketConfig(market).countryIso2} />
       <div className="container mx-auto max-w-2xl px-4">
         <div className="technical-sheet p-8 text-center md:p-12">
           <h1 className="text-3xl font-semibold tracking-tight text-neutral-950">Gracias por tu compra</h1>
@@ -206,6 +206,27 @@ function InternationalCheckoutSuccessContent() {
         </div>
       </div>
     </div>
+  );
+
+  // Con el pago confirmado, la confirmación es la página del pedido (igual que en Argentina).
+  return (
+    <>
+      <GoogleCustomerReviewsOptIn orderId={ordenId} deliveryCountry={getMarketConfig(market).countryIso2} />
+      {syncState === 'ok' ? (
+        <OrderTrackingEmbed
+          orderId={ordenId}
+          refreshKey={syncState}
+          fallback={simple}
+          heroExtra={
+            <p className="text-[14px] text-neutral-700">
+              Cuando el envío llegue a aduana, DHL te avisará si corresponde pagar impuestos o aranceles de importación.
+            </p>
+          }
+        />
+      ) : (
+        simple
+      )}
+    </>
   );
 }
 

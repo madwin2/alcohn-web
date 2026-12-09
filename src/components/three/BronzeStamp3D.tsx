@@ -6,7 +6,7 @@ import { ContactShadows, Environment, Float, Lightformer } from '@react-three/dr
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
-import { createAlcohnLogoShapes } from './alcohnLogoShape';
+import { createAlcohnLogoShapes, type LogoShapes } from './alcohnLogoShape';
 
 /*
  * Medidas en unidades de escena (1 u = 10 mm), tomadas de un sello real de 40 mm.
@@ -448,17 +448,31 @@ function holeEndsGeometry() {
   return { mouth, bottom };
 }
 
-export function Stamp() {
+/** Diseño propio (p. ej. el vector del cliente) ya convertido en formas, con el margen del bloque. */
+export type StampDesign = { logo: LogoShapes; margin: number };
+
+/** Medidas del bloque (ancho × profundidad) para un diseño, o las del sello de Alcohn. */
+export function stampBlockSize(design?: StampDesign | null) {
+  if (!design) return null;
+  return { width: design.logo.width + 2 * design.margin, depth: design.logo.height + 2 * design.margin };
+}
+
+/** El agujero M6 necesita lugar: en sellos muy finos (tiras de texto) no se dibuja. */
+const MIN_SIDE_FOR_HOLE = 1.2;
+
+export function Stamp({ design }: { design?: StampDesign | null } = {}) {
   const parts = useMemo(() => {
-    const logoWidth = BASE_WIDTH - 2 * MARGIN;
     // Y del SVG hacia abajo: al girar la extrusión queda bien orientado visto desde arriba.
-    const logo = createAlcohnLogoShapes(logoWidth, false);
-    const baseDepth = logo.height + 2 * MARGIN;
+    const logo = design ? design.logo : createAlcohnLogoShapes(BASE_WIDTH - 2 * MARGIN, false);
+    const margin = design ? design.margin : MARGIN;
+    const blockWidth = logo.width + 2 * margin;
+    const baseDepth = logo.height + 2 * margin;
+    const withHole = Math.min(blockWidth, baseDepth) >= MIN_SIDE_FOR_HOLE;
 
     const relief = taperedExtrude(logo.shapes, RELIEF, FLANK_DEG, 0.05);
 
     // Bloque: solo los laterales con el chaflán (las tapas van aparte para poder agujerear la trasera).
-    const hw = BASE_WIDTH / 2 - EDGE_CHAMFER;
+    const hw = blockWidth / 2 - EDGE_CHAMFER;
     const hd = baseDepth / 2 - EDGE_CHAMFER;
     const rectPts = [
       new THREE.Vector2(-hw, -hd),
@@ -482,7 +496,7 @@ export function Stamp() {
 
     // Cara trasera con el agujero M6 en el centro.
     const backShape = new THREE.Shape(rectPts);
-    backShape.holes.push(new THREE.Path().absarc(0, 0, M6.major + M6.chamfer, 0, Math.PI * 2, true));
+    if (withHole) backShape.holes.push(new THREE.Path().absarc(0, 0, M6.major + M6.chamfer, 0, Math.PI * 2, true));
     const back = new THREE.ShapeGeometry(backShape, 48);
     back.rotateX(Math.PI / 2);
     back.translate(0, -BLOCK_THICKNESS, 0);
@@ -494,23 +508,23 @@ export function Stamp() {
     // se escalan para que una sola imagen cubra cada cara, sin mosaico.
     const face = faceTexture();
     face.repeat.set(1.1, 1.1);
-    const floor = facingTexture(BASE_WIDTH / baseDepth, 23);
-    floor.repeat.set(1 / BASE_WIDTH, 1 / baseDepth);
+    const floor = facingTexture(blockWidth / baseDepth, 23);
+    floor.repeat.set(1 / blockWidth, 1 / baseDepth);
     floor.offset.set(0.5, 0.5);
-    const backTex = backTextures(BASE_WIDTH / baseDepth);
+    const backTex = backTextures(blockWidth / baseDepth);
     for (const t of [backTex.bump, backTex.rough, backTex.color]) {
-      t.repeat.set(1 / BASE_WIDTH, 1 / baseDepth);
+      t.repeat.set(1 / blockWidth, 1 / baseDepth);
       t.offset.set(0.5, 0.5);
     }
     const side = sandedTexture(37);
-    side.repeat.set(1 / BASE_WIDTH, 1 / BLOCK_THICKNESS);
+    side.repeat.set(1 / blockWidth, 1 / BLOCK_THICKNESS);
     // Flancos: en las UV laterales v = 1 − z, con z de −RELIEF (filo) a 0 (pie).
     // Se escala para que una imagen cubra justo ese alto (con un margen mínimo
     // para que el filtrado no mezcle el filo con el pie en el borde).
     const flank = flankTextures();
     const fr = 0.99 / RELIEF;
     for (const t of [flank.rough, flank.color]) {
-      t.repeat.set(1 / BASE_WIDTH, fr);
+      t.repeat.set(1 / blockWidth, fr);
       t.offset.set(0, 0.005 - ((fr * 1) % 1));
     }
     const threadTex = sandedTexture(5);
@@ -518,6 +532,7 @@ export function Stamp() {
     const hidden = new THREE.MeshBasicMaterial({ visible: false });
 
     return {
+      withHole,
       relief,
       block,
       top,
@@ -561,7 +576,7 @@ export function Stamp() {
         }),
       },
     };
-  }, []);
+  }, [design]);
 
   const { mats } = parts;
   return (
@@ -570,11 +585,13 @@ export function Stamp() {
       <mesh geometry={parts.block} material={[mats.hidden, mats.side]} castShadow receiveShadow />
       <mesh geometry={parts.top} material={mats.floor} receiveShadow />
       <mesh geometry={parts.back} material={mats.back} castShadow receiveShadow />
-      <group position={[0, -BLOCK_THICKNESS, 0]}>
-        <mesh geometry={parts.thread} material={mats.thread} />
-        <mesh geometry={parts.ends.mouth} material={mats.thread} />
-        <mesh geometry={parts.ends.bottom} material={mats.holeBottom} />
-      </group>
+      {parts.withHole && (
+        <group position={[0, -BLOCK_THICKNESS, 0]}>
+          <mesh geometry={parts.thread} material={mats.thread} />
+          <mesh geometry={parts.ends.mouth} material={mats.thread} />
+          <mesh geometry={parts.ends.bottom} material={mats.holeBottom} />
+        </group>
+      )}
       <mesh geometry={parts.relief} material={[mats.face, mats.flank]} castShadow receiveShadow />
     </group>
   );
@@ -849,6 +866,13 @@ export type BronzeStamp3DProps = {
   autoRotate?: boolean;
   /** Sigue al cursor y permite girarlo arrastrando (incluso darlo vuelta para ver la rosca). */
   interactive?: boolean;
+  /**
+   * Diseño propio en lugar del logo de Alcohn (p. ej. el vector del pedido de un cliente).
+   * La pieza se escala para ocupar el mismo lugar que el sello de Alcohn, sea cual sea su medida.
+   */
+  design?: StampDesign | null;
+  /** Seguir al cursor en toda la página (en el inicio) o solo dentro del recuadro. */
+  pointerScope?: 'window' | 'element';
 };
 
 export default function BronzeStamp3D({
@@ -857,6 +881,8 @@ export default function BronzeStamp3D({
   background = 'dark',
   autoRotate = true,
   interactive = true,
+  design = null,
+  pointerScope = 'window',
 }: BronzeStamp3DProps) {
   const theme = THEMES[background];
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -875,9 +901,15 @@ export default function BronzeStamp3D({
       pointer.current.y = Math.tanh(ny * 0.9);
       pointer.current.lastMove = performance.now();
     };
-    window.addEventListener('pointermove', onMove, { passive: true });
-    return () => window.removeEventListener('pointermove', onMove);
-  }, [interactive]);
+    const target: Window | HTMLElement | null = pointerScope === 'window' ? window : wrapRef.current;
+    if (!target) return;
+    target.addEventListener('pointermove', onMove as EventListener, { passive: true });
+    return () => target.removeEventListener('pointermove', onMove as EventListener);
+  }, [interactive, pointerScope]);
+
+  // Un diseño propio se escala para que su lado largo ocupe lo mismo que el sello de Alcohn.
+  const block = stampBlockSize(design);
+  const fit = block ? BASE_WIDTH / Math.max(block.width, block.depth) : 1;
 
   // Centro del sello (entre la cara trasera y la del relieve), para que gire sobre sí mismo.
   const centerY = (RELIEF - BLOCK_THICKNESS) / 2;
@@ -885,7 +917,14 @@ export default function BronzeStamp3D({
     <div
       ref={wrapRef}
       className={className}
-      style={{ width: '100%', height: '100%', background: theme.css, touchAction: interactive ? 'none' : 'auto' }}
+      style={{
+        width: '100%',
+        height: '100%',
+        background: theme.css,
+        // Dentro de una página que se scrollea (pointerScope 'element'), el dedo en vertical
+        // sigue bajando la página y en horizontal gira el sello.
+        touchAction: interactive ? (pointerScope === 'element' ? 'pan-y' : 'none') : 'auto',
+      }}
     >
       <Canvas
         shadows="soft"
@@ -899,9 +938,9 @@ export default function BronzeStamp3D({
           <Float speed={1.3} rotationIntensity={0.1} floatIntensity={0.5} floatingRange={[-0.08, 0.08]}>
             <PointerTilt pointer={pointer} idle={autoRotate}>
               <DragRotate pointer={pointer} enabled={interactive}>
-                <group rotation={[TILT, 0, 0]}>
+                <group rotation={[TILT, 0, 0]} scale={fit}>
                   <group position={[0, -centerY, 0]}>
-                    <Stamp />
+                    <Stamp design={design} />
                   </group>
                 </group>
               </DragRotate>

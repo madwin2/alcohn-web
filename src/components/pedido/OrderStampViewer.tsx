@@ -1,0 +1,297 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { pushGtmEvent } from '@/lib/analytics/gtm';
+import { trackEvent } from '@/lib/analytics/client';
+import { localizeText } from '@/lib/markets/localizeText';
+import type { MarketCode } from '@/lib/markets/types';
+
+function ViewerSkeleton({ label }: { label: string }) {
+  return (
+    <div className="flex h-full w-full items-center justify-center bg-[#0e0c0a] text-[13px] text-neutral-500">
+      {label}
+    </div>
+  );
+}
+
+const CustomerStamp3D = dynamic(() => import('@/components/three/CustomerStamp3D'), {
+  ssr: false,
+  loading: () => <ViewerSkeleton label="…" />,
+});
+
+/** Sello de Alcohn de muestra, para el aviso de "acá vas a ver el tuyo". */
+const BronzeStamp3D = dynamic(() => import('@/components/three/BronzeStamp3D'), {
+  ssr: false,
+  loading: () => <ViewerSkeleton label="…" />,
+});
+
+function canUseWebGL(): boolean {
+  try {
+    const c = document.createElement('canvas');
+    return Boolean(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch {
+    return false;
+  }
+}
+
+export type MockupMaterial = 'cuero' | 'madera' | 'pan' | 'lacre';
+
+const MATERIAL_LABEL: Record<MockupMaterial, string> = {
+  cuero: 'Cuero',
+  madera: 'Madera',
+  pan: 'Pan',
+  lacre: 'Lacre',
+};
+
+/** Hash corto del link del vector: si se re-vectoriza, cambia la URL del mockup (y no se usa el guardado). */
+function shortHash(s: string): string {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+/** Cómo marca: el vector pasado por el generador de mockups de la web, sobre el material. */
+function MockupView({
+  orderId,
+  stamp,
+  material,
+  L,
+}: {
+  orderId: string;
+  stamp: ViewerStamp;
+  material: MockupMaterial;
+  L: (s: string) => string;
+}) {
+  const src = `/api/orders/${orderId}/mockup?sello=${stamp.id}&material=${material}&v=${shortHash(stamp.vectorUrl)}`;
+  const [state, setState] = useState<'cargando' | 'ok' | 'error'>('cargando');
+  useEffect(() => setState('cargando'), [src]);
+  return (
+    <div className="relative h-full w-full bg-[#1a1714]">
+      {state === 'cargando' && (
+        <div className="absolute inset-0 flex items-center justify-center text-[13px] text-neutral-500">
+          {L('Preparando la muestra…')}
+        </div>
+      )}
+      {state === 'error' ? (
+        <div className="absolute inset-0 flex items-center justify-center p-8 text-center text-[13px] text-neutral-400">
+          {L('No pudimos armar la muestra ahora. Probá de nuevo en un rato.')}
+        </div>
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element -- imagen generada al vuelo por nuestra API
+        <img
+          key={src}
+          src={src}
+          alt={L(`Cómo marca el sello ${stamp.title} en ${MATERIAL_LABEL[material].toLowerCase()}`)}
+          onLoad={() => setState('ok')}
+          onError={() => setState('error')}
+          className={`h-full w-full object-cover transition-opacity duration-300 ${state === 'ok' ? 'opacity-100' : 'opacity-0'}`}
+        />
+      )}
+    </div>
+  );
+}
+
+type View = '3d' | 'marca' | 'foto';
+
+export type ViewerStamp = {
+  id: string;
+  title: string;
+  vectorUrl: string;
+  longSideMm: number | null;
+  photoUrl: string | null;
+  mockupMaterial: MockupMaterial;
+};
+
+/** Botonera de vistas o sellos, sobre fondo oscuro. */
+export function ViewerTabs<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  size = 'md',
+}: {
+  label: string;
+  options: { id: T; label: string }[];
+  value: T;
+  onChange: (id: T) => void;
+  size?: 'sm' | 'md';
+}) {
+  return (
+    <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          role="tab"
+          aria-selected={value === o.id}
+          onClick={() => onChange(o.id)}
+          className={`${size === 'sm' ? 'min-h-[36px] px-3 text-[12px]' : 'min-h-[44px] px-4 text-[13px]'} border font-medium tracking-wide backdrop-blur-sm transition-colors ${
+            value === o.id
+              ? 'border-white bg-white text-[#11100e]'
+              : 'border-white/30 bg-black/60 text-white hover:border-white/70'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Visor del sello del cliente, ocupa todo el alto de su contenedor: 3D (el vector en
+ * bronce, espejado como la pieza real), cómo marca (mockup del generador sobre cuero,
+ * madera…) y, cuando existe, la foto real del sello terminado.
+ */
+export function OrderStampViewer({
+  stamp,
+  orderId,
+  market,
+}: {
+  stamp: ViewerStamp;
+  orderId: string;
+  market: MarketCode;
+}) {
+  const L = (s: string) => localizeText(s, market);
+  const [view, setView] = useState<View>(stamp.photoUrl ? 'foto' : '3d');
+  const [material, setMaterial] = useState<MockupMaterial>(stamp.mockupMaterial);
+  const [svg, setSvg] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const interacted = useRef(false);
+
+  useEffect(() => {
+    setView(stamp.photoUrl ? 'foto' : '3d');
+    setMaterial(stamp.mockupMaterial);
+  }, [stamp.id, stamp.photoUrl, stamp.mockupMaterial]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setSvg(null);
+    setFailed(false);
+    if (!canUseWebGL()) {
+      setFailed(true);
+      return;
+    }
+    fetch(stamp.vectorUrl)
+      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+      .then((text) => {
+        if (!cancelled) setSvg(text);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [stamp.vectorUrl]);
+
+  const onUnusable = useCallback(() => setFailed(true), []);
+
+  const track = (accion: string) => {
+    if (accion === 'girar') {
+      if (interacted.current) return;
+      interacted.current = true;
+    }
+    pushGtmEvent('pedido_3d_interaccion', { accion, market });
+    void trackEvent('pedido_3d_interaccion', { metadata: { orden_id: orderId, accion, market } });
+  };
+
+  // Sin 3D (dispositivo viejo), se muestra directo cómo marca.
+  const effectiveView: View = view === '3d' && failed ? 'marca' : view;
+
+  const tabs: { id: View; label: string }[] = [
+    ...(stamp.photoUrl ? [{ id: 'foto' as const, label: L('Foto real') }] : []),
+    ...(!failed ? [{ id: '3d' as const, label: L('Tu sello en 3D') }] : []),
+    { id: 'marca', label: L('Cómo marca') },
+  ];
+  const materials = Array.from(new Set<MockupMaterial>([stamp.mockupMaterial, 'cuero', 'madera']));
+
+  const caption =
+    effectiveView === '3d'
+      ? L('Es el mismo archivo que sigue la fresa. La cara del sello lleva tu diseño espejado: así, al marcar, queda al derecho.')
+      : effectiveView === 'marca'
+        ? L('Muestra de cómo queda la marca. El tono final depende del material, el calor y la presión.')
+        : L('Tu sello terminado, recién salido de la máquina.');
+
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-[#0e0c0a]">
+      <div className="absolute inset-0" onPointerDown={() => effectiveView === '3d' && track('girar')}>
+        {effectiveView === 'foto' && stamp.photoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element -- foto de nuestro storage, tamaño variable
+          <img
+            src={stamp.photoUrl}
+            alt={L(`Foto del sello ${stamp.title} terminado`)}
+            className="h-full w-full object-cover"
+          />
+        ) : effectiveView === '3d' ? (
+          svg ? (
+            <CustomerStamp3D svg={svg} longSideMm={stamp.longSideMm} onUnusable={onUnusable} />
+          ) : (
+            <ViewerSkeleton label={L('Armando tu sello en 3D…')} />
+          )
+        ) : (
+          <MockupView orderId={orderId} stamp={stamp} material={material} L={L} />
+        )}
+      </div>
+
+      {/* Materiales de la muestra, arriba a la derecha */}
+      {effectiveView === 'marca' && (
+        <div className="absolute right-3 top-3 md:right-5 md:top-5">
+          <ViewerTabs
+            size="sm"
+            label={L('Material de la muestra')}
+            options={materials.map((m) => ({ id: m, label: L(MATERIAL_LABEL[m]) }))}
+            value={material}
+            onChange={(m) => {
+              setMaterial(m);
+              track(`material_${m}`);
+            }}
+          />
+        </div>
+      )}
+
+      {/* Vistas y aclaración, abajo */}
+      <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent px-3 pb-3 pt-16 md:px-5 md:pb-5">
+        {effectiveView === '3d' && svg && (
+          <p className="pointer-events-none mb-3 text-center text-[11px] uppercase tracking-[0.18em] text-neutral-400">
+            {L('Arrastrá para girarlo')}
+          </p>
+        )}
+        <ViewerTabs
+          label={L('Vista del sello')}
+          options={tabs}
+          value={effectiveView}
+          onChange={(v) => {
+            setView(v);
+            track(`vista_${v}`);
+          }}
+        />
+        <p className="mt-2 hidden text-[12.5px] leading-snug text-neutral-300 md:block">{caption}</p>
+      </div>
+    </div>
+  );
+}
+
+/** Mientras se vectoriza: el sello de Alcohn como ejemplo de lo que va a ver. */
+export function StampViewerTeaser({ market }: { market: MarketCode }) {
+  const L = (s: string) => localizeText(s, market);
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-[#0e0c0a]">
+      <div className="absolute inset-0">
+        <BronzeStamp3D background="dark" lighting="hdri-08" pointerScope="element" />
+      </div>
+      <span className="pointer-events-none absolute left-3 top-3 border border-white/20 bg-black/50 px-2.5 py-1 text-[11px] uppercase tracking-[0.16em] text-neutral-300 md:left-5 md:top-5">
+        {L('Ejemplo con nuestro logo')}
+      </span>
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pb-4 pt-20 md:px-6 md:pb-6">
+        <p className="max-w-xl text-[14px] leading-relaxed text-neutral-200">
+          <strong className="font-semibold text-white">{L('Acá vas a ver tu sello en 3D.')}</strong>{' '}
+          {L(
+            'Apenas vectoricemos tu diseño, antes de que entre a la máquina, lo vas a poder girar y ver cómo marca sobre cuero o madera.'
+          )}
+        </p>
+      </div>
+    </div>
+  );
+}

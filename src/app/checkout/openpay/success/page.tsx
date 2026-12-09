@@ -9,6 +9,7 @@ import GoogleCustomerReviewsOptIn from '@/components/GoogleCustomerReviewsOptIn'
 import { trackMetaPurchase } from '@/lib/analytics/metaPixel';
 import { consumePurchaseSnapshot } from '@/lib/analytics/purchaseSnapshot';
 import PendingLogoWhatsapp from '@/components/checkout/PendingLogoWhatsapp';
+import OrderTrackingEmbed from '@/components/pedido/OrderTrackingEmbed';
 
 function OpenpaySuccessContent() {
   const searchParams = useSearchParams();
@@ -66,9 +67,8 @@ function OpenpaySuccessContent() {
     };
   }, [ordenId]);
 
-  return (
+  const simple = (
     <div className="min-h-screen bg-white py-16">
-      {syncState === 'ok' && <GoogleCustomerReviewsOptIn orderId={ordenId} deliveryCountry="AR" />}
       <div className="container mx-auto px-4 md:px-8 max-w-2xl text-center py-16">
         <h1 className="text-3xl font-semibold text-neutral-900 mb-4 tracking-tight">
           {syncState === 'pending' ? 'Pago en proceso' : 'Pago recibido'}
@@ -100,6 +100,25 @@ function OpenpaySuccessContent() {
         </Link>
       </div>
     </div>
+  );
+
+  // Con el pago registrado (o esperando a Openpay), la confirmación es la página del pedido.
+  const showOrderPage = syncState === 'ok' || syncState === 'pending';
+
+  return (
+    <>
+      {syncState === 'ok' && <GoogleCustomerReviewsOptIn orderId={ordenId} deliveryCountry="AR" />}
+      {showOrderPage ? (
+        <OrderTrackingEmbed
+          orderId={ordenId}
+          refreshKey={syncState}
+          fallback={simple}
+          heroExtra={<PendingLogoWhatsapp orderId={ordenId} />}
+        />
+      ) : (
+        simple
+      )}
+    </>
   );
 }
 
