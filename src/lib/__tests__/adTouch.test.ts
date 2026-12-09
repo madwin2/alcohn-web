@@ -52,6 +52,38 @@ describe('readAdTouchFromRequest', () => {
     expect(r.meta_fbc).toBeUndefined();
   });
 
+  it('página sin UTM (vino por la home): usa las UTM guardadas en la cookie', () => {
+    const saved = encodeURIComponent(
+      JSON.stringify({ ts: Date.parse('2026-12-02T10:00:00.000Z'), utm_source: 'ig', utm_medium: 'paid', utm_campaign: 'video-usos', utm_content: 'home-20s' })
+    );
+    const r = readAdTouchFromRequest(
+      req({ referer: 'https://www.alcohnsellos.com/buy?mode=custom', cookie: `alcohn_utm=${saved}`, 'user-agent': 'UA' }),
+      NOW
+    );
+    expect(r).toMatchObject({
+      utm_medium: 'paid',
+      utm_content: 'home-20s',
+      utm_desde: 'cookie',
+      utm_visita_at: '2026-12-02T10:00:00.000Z',
+    });
+  });
+
+  it('la página con UTM gana sobre la cookie', () => {
+    const saved = encodeURIComponent(JSON.stringify({ ts: 1, utm_source: 'fb', utm_content: 'viejo' }));
+    const r = readAdTouchFromRequest(req({ referer: PAGE, cookie: `alcohn_utm=${saved}`, 'user-agent': 'UA' }), NOW);
+    expect(r.utm_content).toBe('buy-20s');
+    expect(r.utm_desde).toBe('pagina');
+  });
+
+  it('rechazó marketing: no usa la cookie de UTM', () => {
+    const saved = encodeURIComponent(JSON.stringify({ ts: 1, utm_source: 'ig', utm_content: 'home-20s' }));
+    const r = readAdTouchFromRequest(
+      req({ referer: 'https://www.alcohnsellos.com/buy', cookie: `alcohn_utm=${saved}; ${consent(false)}` }),
+      NOW
+    );
+    expect(r.utm_content).toBeUndefined();
+  });
+
   it('sin nada que guardar devuelve objeto vacío', () => {
     expect(readAdTouchFromRequest(req({}), NOW)).toEqual({});
   });

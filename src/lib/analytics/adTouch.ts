@@ -23,11 +23,39 @@ export type AdTouch = {
   utm_campaign?: string;
   utm_content?: string;
   utm_term?: string;
+  /** De dónde salieron las UTM: la página donde se armó la muestra o la cookie de la visita de campaña. */
+  utm_desde?: 'pagina' | 'cookie';
+  /** Fecha de la visita de campaña, cuando las UTM vienen de la cookie. */
+  utm_visita_at?: string;
   meta_fbc?: string;
   meta_fbp?: string;
   meta_ip?: string;
   meta_ua?: string;
 };
+
+type SavedUtm = Partial<Record<(typeof UTM_KEYS)[number], string>> & { at?: string };
+
+/** Cookie `alcohn_utm` (la escribe `captureCampaignUtms`): JSON con utm_* y `ts` en ms. */
+function readUtmCookie(cookieHeader: string): SavedUtm | null {
+  for (const part of cookieHeader.split(';')) {
+    const [rawKey, ...rest] = part.split('=');
+    if (rawKey?.trim() !== 'alcohn_utm') continue;
+    try {
+      const data = JSON.parse(decodeURIComponent(rest.join('=').trim())) as Record<string, unknown>;
+      const out: SavedUtm = {};
+      for (const key of UTM_KEYS) {
+        const v = data[key];
+        if (typeof v === 'string' && v.trim()) out[key] = v.trim().slice(0, 200);
+      }
+      if (!out.utm_source && !out.utm_campaign) return null;
+      if (typeof data.ts === 'number' && Number.isFinite(data.ts)) out.at = new Date(data.ts).toISOString();
+      return out;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
 
 function sameSiteReferer(req: Request): URL | null {
   const raw = req.headers.get('referer');
@@ -53,12 +81,25 @@ export function readAdTouchFromRequest(req: Request, now: Date = new Date()): Ad
     }
   }
 
+  if (touch.utm_source || touch.utm_campaign) touch.utm_desde = 'pagina';
+
   const ids = readMetaIdsFromRequest(req);
   Object.assign(touch, ids);
 
   // Sin cookie `_fbc` pero con fbclid en la página: solo si no rechazó marketing
   // (readMetaIdsFromRequest devuelve {} en ese caso, sin meta_ua ni meta_ip).
   const consented = Object.keys(ids).length > 0;
+
+  // La página no tiene UTM (navegó dentro del sitio): usar las de la visita de campaña guardadas
+  // en la cookie `alcohn_utm` (7 días), con la fecha de esa visita.
+  if (!touch.utm_desde && consented) {
+    const saved = readUtmCookie(req.headers.get('cookie') ?? '');
+    if (saved) {
+      for (const key of UTM_KEYS) if (saved[key]) touch[key] = saved[key];
+      touch.utm_desde = 'cookie';
+      touch.utm_visita_at = saved.at;
+    }
+  }
   const fbclid = ref?.searchParams.get('fbclid')?.trim();
   if (!touch.meta_fbc && consented && fbclid && fbclid.length <= 400) {
     touch.meta_fbc = `fb.1.${now.getTime()}.${fbclid}`;

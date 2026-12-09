@@ -3,13 +3,15 @@
 import { useEffect } from 'react';
 import { getConsentState } from '@/lib/analytics/cookies';
 import { getGtmId, loadGtmContainer, updateGtmConsent } from '@/lib/analytics/gtm';
-import { captureMetaClickId } from '@/lib/analytics/metaClickId';
+import { captureCampaignUtms, captureMetaClickId } from '@/lib/analytics/metaClickId';
 import { grantMetaPixelConsent } from '@/lib/analytics/metaPixel';
 
 export default function GoogleTagManager() {
   useEffect(() => {
     // Clic del anuncio de Meta → cookie `_fbc`, para mandarlo con la compra desde el servidor.
     captureMetaClickId();
+    // UTM de la campaña → cookie, para no perderlas al navegar (home → /buy).
+    captureCampaignUtms();
 
     const gtmId = getGtmId();
     if (!gtmId) return;
