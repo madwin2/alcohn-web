@@ -7,6 +7,7 @@ import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { createAlcohnLogoShapes, type LogoShapes } from './alcohnLogoShape';
+import { insideWithClearance, LACRE_CHAMFER, outlineBounds, type StampForm } from './stampForms';
 
 /*
  * Medidas en unidades de escena (1 u = 10 mm), tomadas de un sello real de 40 mm.
@@ -448,12 +449,24 @@ function holeEndsGeometry() {
   return { mouth, bottom };
 }
 
-/** Diseño propio (p. ej. el vector del cliente) ya convertido en formas, con el margen del bloque. */
-export type StampDesign = { logo: LogoShapes; margin: number };
+/**
+ * Diseño propio (p. ej. el vector del cliente) ya convertido en formas, con el margen del bloque.
+ * `form`: placa rectangular (por defecto), `contorno` (alimentos: el bloque sigue `outline`)
+ * o `lacre` (cabezal redondo de `diameter`, diseño en bajorrelieve).
+ */
+export type StampDesign = {
+  logo: LogoShapes;
+  margin: number;
+  form?: StampForm;
+  outline?: THREE.Vector2[] | null;
+  diameter?: number;
+};
 
 /** Medidas del bloque (ancho × profundidad) para un diseño, o las del sello de Alcohn. */
 export function stampBlockSize(design?: StampDesign | null) {
   if (!design) return null;
+  if (design.form === 'lacre' && design.diameter) return { width: design.diameter, depth: design.diameter };
+  if (design.form === 'contorno' && design.outline) return outlineBounds(design.outline);
   return { width: design.logo.width + 2 * design.margin, depth: design.logo.height + 2 * design.margin };
 }
 
@@ -461,20 +474,30 @@ export function stampBlockSize(design?: StampDesign | null) {
 const MIN_SIDE_FOR_HOLE = 1.2;
 
 export function Stamp({ design }: { design?: StampDesign | null } = {}) {
+  if (design?.form === 'lacre') return <LacreHead design={design} />;
+  return <PlateStamp design={design} />;
+}
+
+function PlateStamp({ design }: { design?: StampDesign | null }) {
   const parts = useMemo(() => {
     // Y del SVG hacia abajo: al girar la extrusión queda bien orientado visto desde arriba.
     const logo = design ? design.logo : createAlcohnLogoShapes(BASE_WIDTH - 2 * MARGIN, false);
     const margin = design ? design.margin : MARGIN;
-    const blockWidth = logo.width + 2 * margin;
-    const baseDepth = logo.height + 2 * margin;
-    const withHole = Math.min(blockWidth, baseDepth) >= MIN_SIDE_FOR_HOLE;
+    // Alimentos: el bloque sigue el contorno del diseño (corte con fresa recta).
+    const outline = design?.form === 'contorno' && design.outline && design.outline.length >= 3 ? design.outline : null;
+    const bounds = outline ? outlineBounds(outline) : null;
+    const blockWidth = bounds ? bounds.width : logo.width + 2 * margin;
+    const baseDepth = bounds ? bounds.depth : logo.height + 2 * margin;
+    const withHole = outline
+      ? insideWithClearance(outline, new THREE.Vector2(0, 0), M6.major + M6.chamfer + 0.08)
+      : Math.min(blockWidth, baseDepth) >= MIN_SIDE_FOR_HOLE;
 
     const relief = taperedExtrude(logo.shapes, RELIEF, FLANK_DEG, 0.05);
 
     // Bloque: solo los laterales con el chaflán (las tapas van aparte para poder agujerear la trasera).
     const hw = blockWidth / 2 - EDGE_CHAMFER;
     const hd = baseDepth / 2 - EDGE_CHAMFER;
-    const rectPts = [
+    const rectPts = outline ?? [
       new THREE.Vector2(-hw, -hd),
       new THREE.Vector2(hw, -hd),
       new THREE.Vector2(hw, hd),
@@ -491,7 +514,8 @@ export function Stamp({ design }: { design?: StampDesign | null } = {}) {
     block.translate(0, -EDGE_CHAMFER, 0); // de y = 0 (fondo fresado) a y = -BLOCK_THICKNESS
 
     // Tapa superior (fondo fresado alrededor del relieve).
-    const top = new THREE.ShapeGeometry(new THREE.Shape(rectPts));
+    // Gira al revés que el bloque: se espeja en Y para que un contorno quede en su lugar.
+    const top = new THREE.ShapeGeometry(new THREE.Shape(rectPts.map((p) => new THREE.Vector2(p.x, -p.y))));
     top.rotateX(-Math.PI / 2);
 
     // Cara trasera con el agujero M6 en el centro.
@@ -593,6 +617,122 @@ export function Stamp({ design }: { design?: StampDesign | null } = {}) {
         </group>
       )}
       <mesh geometry={parts.relief} material={[mats.face, mats.flank]} castShadow receiveShadow />
+    </group>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Cabezal de lacre                                                    */
+/* ------------------------------------------------------------------ */
+
+const LACRE = {
+  engrave: 0.06, // bajorrelieve de 0,6 mm
+  flankDeg: 15, // fresa cónica
+  height: 1.57, // cabezal + cuello
+};
+
+/**
+ * El hueco del bajorrelieve: fondo (el contorno, achicado por el flanco cónico) y flancos
+ * hasta la cara. Sale de una extrusión con bisel de la que solo se conserva la parte de abajo;
+ * se ve desde adentro, por eso el material va con `BackSide`.
+ */
+function engraveGeometry(shapes: THREE.Shape[], depth: number, flankDeg: number) {
+  const s = depth * Math.tan((flankDeg * Math.PI) / 180);
+  const full = new THREE.ExtrudeGeometry(shapes, {
+    depth: 0.01,
+    bevelEnabled: true,
+    bevelThickness: depth,
+    bevelSize: s,
+    bevelOffset: -s,
+    bevelSegments: 1,
+    curveSegments: 6,
+  });
+  const src = full.index ? full.toNonIndexed() : full;
+  const pos = src.attributes.position;
+  const uv = src.attributes.uv;
+  const keepPos: number[] = [];
+  const keepUv: number[] = [];
+  for (let i = 0; i < pos.count; i += 3) {
+    // z < 0: tapa delantera (fondo) y bisel delantero (flanco); lo demás quedaría sobre la cara.
+    if (Math.min(pos.getZ(i), pos.getZ(i + 1), pos.getZ(i + 2)) >= -1e-6) continue;
+    for (let k = i; k < i + 3; k++) {
+      keepPos.push(pos.getX(k), pos.getY(k), pos.getZ(k));
+      keepUv.push(uv.getX(k), uv.getY(k));
+    }
+  }
+  full.dispose();
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(keepPos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(keepUv, 2));
+  geo.computeVertexNormals();
+  geo.rotateX(-Math.PI / 2); // z → y: fondo en y = −depth, boca en y = 0
+  return geo;
+}
+
+/**
+ * Cabezal redondo de bronce para lacre (Ø 25 o 35 mm): cara plana con el diseño
+ * en bajorrelieve cónico de 0,6 mm, canaleta en el costado y cuello para el mango.
+ * Las formas del diseño vienen con Y hacia arriba (la cara gira con −90°).
+ */
+function LacreHead({ design }: { design: StampDesign }) {
+  const parts = useMemo(() => {
+    const R = (design.diameter ?? 2.5) / 2;
+    const c = LACRE_CHAMFER;
+    const rn = R * 0.55;
+    const H = LACRE.height;
+    const profile = [
+      [0.001, -H],
+      [rn - 0.05, -H],
+      [rn, -H + 0.05],
+      [rn, -0.92],
+      [R - c, -0.92],
+      [R, -0.88],
+      [R, -0.65],
+      [R - 0.06, -0.62],
+      [R - 0.06, -0.53],
+      [R, -0.5],
+      [R, -c],
+      [R - c, 0],
+    ].map(([x, y]) => new THREE.Vector2(x, y));
+    const body = new THREE.LatheGeometry(profile, 160);
+
+    const shapes = design.logo.shapes;
+    const faceShape = new THREE.Shape().absarc(0, 0, R - c, 0, Math.PI * 2, false);
+    faceShape.holes = shapes.map((s) => new THREE.Path(s.getPoints()));
+    const islands = shapes.flatMap((s) => s.holes.map((h) => new THREE.Shape(h.getPoints())));
+    const face = new THREE.ShapeGeometry([faceShape, ...islands], 96);
+    face.rotateX(-Math.PI / 2);
+
+    const pocket = engraveGeometry(shapes, LACRE.engrave, LACRE.flankDeg);
+
+    const faceTex = faceTexture();
+    faceTex.repeat.set(1 / (2 * R), 1 / (2 * R));
+    faceTex.offset.set(0.5, 0.5);
+    const floorTex = facingTexture(1, 29);
+    floorTex.repeat.set(1 / (2 * R), 1 / (2 * R));
+    floorTex.offset.set(0.5, 0.5);
+    const sideTex = sandedTexture(41);
+    sideTex.repeat.set(3, 1);
+
+    return {
+      body,
+      face,
+      pocket,
+      // Centro del cabezal en el origen de la escena (como el bloque del sello de Alcohn).
+      offsetY: H / 2 + (RELIEF - BLOCK_THICKNESS) / 2,
+      mats: {
+        face: brass({ color: '#e7c983', roughness: 0.38, map: faceTex, bump: 0.1, brushed: 0.6 }),
+        pocket: brass({ color: '#9c7b3c', roughness: 0.72, map: floorTex, bump: 0.3, side: THREE.BackSide }),
+        body: brass({ color: '#d2b06a', roughness: 0.45, map: sideTex, bump: 0.05, brushed: 0.75, side: THREE.DoubleSide }),
+      },
+    };
+  }, [design]);
+
+  return (
+    <group position={[0, parts.offsetY, 0]}>
+      <mesh geometry={parts.body} material={parts.mats.body} castShadow receiveShadow />
+      <mesh geometry={parts.face} material={parts.mats.face} receiveShadow />
+      <mesh geometry={parts.pocket} material={parts.mats.pocket} receiveShadow />
     </group>
   );
 }

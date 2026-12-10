@@ -16,6 +16,7 @@ import { addBusinessDays, type ProductionEta } from './productionEta';
 import { buildOrderTracking, type OrdenRow, type OrderTracking, type SelloRow } from './orderTracking';
 
 export const EXAMPLE_VECTOR = '/images/pedido-ejemplo/sello-ejemplo.svg';
+const LACRE_VECTOR = '/images/pedido-recomendados/sol-de-mayo.svg';
 const EXAMPLE_PHOTO = '/images/sello/sello-personalizado-logo.webp';
 
 const EXAMPLE_ID_RE = /^0000a0\d{2}-0000-4000-8000-000000000000$/;
@@ -271,6 +272,37 @@ export function buildExampleCases(cotizar: Cotizar = null): ExampleCase[] {
       when: 'Pedido sin sello (por ejemplo, solo un calentador). No pasa por diseño ni máquina.',
       variant: 'pagina',
       tracking: make(14, {}, [{ diseno: null, item_type: 'SOLDADOR', tipo: null, ancho_real: null, largo_real: null, ancho_fabricacion_mm: null, largo_fabricacion_mm: null, item_config: null }], null),
+    },
+    {
+      slug: 'alimentos',
+      name: 'Sello para alimentos (vectorizado)',
+      when: 'Sello tipo Alimento: en el 3D el bloque va cortado con la forma del diseño (fresa recta de 6 mm, a 1 mm del diseño).',
+      variant: 'pagina',
+      tracking: make(16, {}, [{ ...VECTORIZADO, tipo: 'Alimento', diseno: 'Panadería Ossira', item_config: { uso_slug: 'para-pan' } }], 'estimado'),
+    },
+    {
+      slug: 'lacre',
+      name: 'Sello para lacre (vectorizado)',
+      when: 'Sello tipo Lacre: en el 3D es un cabezal redondo de bronce (Ø 25 o 35 mm) con el diseño en bajorrelieve de 0,6 mm.',
+      variant: 'pagina',
+      tracking: make(
+        17,
+        {},
+        [
+          {
+            ...VECTORIZADO,
+            archivo_vector_preview: LACRE_VECTOR,
+            tipo: 'Lacre',
+            diseno: 'Sol de Mayo',
+            ancho_real: 2,
+            largo_real: 2,
+            ancho_fabricacion_mm: 20,
+            largo_fabricacion_mm: 20,
+            item_config: { uso_slug: 'para-lacre' },
+          },
+        ],
+        'estimado'
+      ),
     },
     {
       slug: 'internacional',

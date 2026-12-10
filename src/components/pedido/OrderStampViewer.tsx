@@ -94,6 +94,18 @@ function MockupView({
 
 type View = '3d' | 'marca' | 'foto';
 
+/** Nombre de archivo para el vector: "alcohn-<diseño>". */
+function slugFile(title: string) {
+  const base = title
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 40);
+  return `alcohn-${base || 'sello'}`;
+}
+
 export type ViewerStamp = {
   id: string;
   title: string;
@@ -169,10 +181,8 @@ export function OrderStampViewer({
     let cancelled = false;
     setSvg(null);
     setFailed(false);
-    if (!canUseWebGL()) {
-      setFailed(true);
-      return;
-    }
+    // Sin WebGL no hay 3D, pero el vector se baja igual (para descargarlo).
+    if (!canUseWebGL()) setFailed(true);
     fetch(stamp.vectorUrl)
       .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
       .then((text) => {
@@ -226,7 +236,12 @@ export function OrderStampViewer({
           />
         ) : effectiveView === '3d' ? (
           svg ? (
-            <CustomerStamp3D svg={svg} longSideMm={stamp.longSideMm} onUnusable={onUnusable} />
+            <CustomerStamp3D
+              svg={svg}
+              longSideMm={stamp.longSideMm}
+              form={stamp.mockupMaterial === 'pan' ? 'contorno' : stamp.mockupMaterial === 'lacre' ? 'lacre' : 'placa'}
+              onUnusable={onUnusable}
+            />
           ) : (
             <ViewerSkeleton label={L('Armando tu sello en 3D…')} />
           )
@@ -234,6 +249,30 @@ export function OrderStampViewer({
           <MockupView orderId={orderId} stamp={stamp} material={material} L={L} />
         )}
       </div>
+
+      {/* Descarga del vector, arriba a la izquierda */}
+      {svg && effectiveView !== 'foto' && (
+        <button
+          type="button"
+          onClick={() => {
+            const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${slugFile(stamp.title)}.svg`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            track('descargar_svg');
+          }}
+          className="absolute left-3 top-3 inline-flex min-h-[36px] items-center gap-1.5 border border-white/30 bg-black/60 px-3 text-[12px] font-medium tracking-wide text-white backdrop-blur-sm transition-colors hover:border-white/70 md:left-5 md:top-5"
+        >
+          <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.6">
+            <path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M2.5 13.5h11" />
+          </svg>
+          {L('Descargar vector (SVG)')}
+        </button>
+      )}
 
       {/* Materiales de la muestra, arriba a la derecha */}
       {effectiveView === 'marca' && (

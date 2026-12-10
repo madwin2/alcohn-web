@@ -369,7 +369,7 @@ export default function OrderUpsell({
   const mockupWord = { cuero: 'cuero', madera: 'madera', pan: 'pan', lacre: 'lacre' }[mockupMaterial];
   const offerMockup = (o: StampOffer) =>
     o.mockup
-      ? `/api/orders/${tracking.id}/oferta-mockup?oferta=${encodeURIComponent(o.id)}&material=${mockupMaterial}&v=4`
+      ? `/api/orders/${tracking.id}/oferta-mockup?oferta=${encodeURIComponent(o.id)}&material=${mockupMaterial}&v=5`
       : null;
 
   return (

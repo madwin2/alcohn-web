@@ -493,7 +493,14 @@ export default function OrderTrackingView({
           ) : tracking.balance > 0 ? (
             <div>
               <dt className="text-[11px] uppercase tracking-[0.16em] text-neutral-500">{L('Saldo pendiente')}</dt>
-              <dd className="mt-1 text-neutral-200">${tracking.balance.toLocaleString('es-AR')}</dd>
+              <dd className="mt-1 text-neutral-200">
+                ${tracking.balance.toLocaleString('es-AR')}
+                {tracking.balanceShipping === 'aparte' ? (
+                  <span className="text-neutral-400"> + {L('envío')}</span>
+                ) : tracking.balanceShipping === 'incluido' ? (
+                  <span className="text-neutral-500"> · {L('con envío')}</span>
+                ) : null}
+              </dd>
             </div>
           ) : null}
           <div className="col-span-2 flex flex-wrap gap-x-5 gap-y-1 pt-1">

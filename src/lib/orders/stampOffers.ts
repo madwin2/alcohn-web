@@ -4,7 +4,8 @@
  *  - Su mismo logo en otra medida: si el sello es grande (4 cm o más de lado largo y la mitad
  *    sigue legible), una versión a la mitad para etiquetas y piezas chicas; si no, una más
  *    grande (6 cm de lado largo o 1,6 veces, hasta 10 cm).
- *  - Sellos patrios listos (Escudo Nacional y Sol de Mayo), en la medida más parecida a la suya.
+ *  - Sellos listos, mechados por pedido: Hecho a Mano / Hecho en Argentina (marca de origen) y
+ *    Escudo Nacional / Sol de Mayo (patrios), en la medida más parecida a la suya.
  * El precio es el de transferencia del cotizador (se suma al saldo del pedido).
  */
 
@@ -65,6 +66,79 @@ export function versionSizeForLong(widthMm: number, heightMm: number, longMm: nu
 export const STANDARD_ART: Record<string, string> = {
   'escudo-argentina': '/images/pedido-recomendados/escudo-nacional.svg',
   'sol-de-mayo': '/images/pedido-recomendados/sol-de-mayo.svg',
+  'hecho-en-argentina': '/images/pedido-recomendados/hecho-en-argentina.svg',
+  'hecho-a-mano': '/images/pedido-recomendados/hecho-a-mano.svg',
+  'hecho-a-mano-linea': '/images/pedido-recomendados/hecho-a-mano-linea.svg',
+  'hecho-a-mano-2-lineas': '/images/pedido-recomendados/hecho-a-mano-2-lineas.svg',
+  'hecho-en-argentina-linea': '/images/pedido-recomendados/hecho-en-argentina-linea.svg',
+  'hecho-en-argentina-2-lineas': '/images/pedido-recomendados/hecho-en-argentina-2-lineas.svg',
+};
+
+/**
+ * Sellos que solo se ofrecen en la página del pedido (no están en el catálogo de estándar):
+ * para marcar el producto terminado. El dibujo es el de `STANDARD_ART`.
+ */
+const PEDIDO_STANDARD: Record<string, { title: string; reason: string; description: string; sizesMm: [number, number][] }> = {
+  'hecho-en-argentina': {
+    title: 'Hecho en Argentina',
+    reason: 'Para marcar tus productos',
+    description: 'Sello redondo con el Sol de Mayo: para sumar origen a cada producto que hacés.',
+    sizesMm: [
+      [30, 30],
+      [40, 40],
+      [50, 50],
+    ],
+  },
+  'hecho-a-mano': {
+    title: 'Hecho a Mano',
+    reason: 'Para marcar tus productos',
+    description: 'Sello redondo para dejar claro en cada pieza que es trabajo artesanal.',
+    sizesMm: [
+      [25, 25],
+      [30, 30],
+      [40, 40],
+    ],
+  },
+  'hecho-a-mano-linea': {
+    title: 'Hecho a Mano (1 línea)',
+    reason: 'Para marcar tus productos',
+    description: 'El texto solo, en una línea: entra en costuras, bordes y etiquetas.',
+    sizesMm: [
+      [64, 5],
+      [77, 6],
+      [90, 7],
+    ],
+  },
+  'hecho-a-mano-2-lineas': {
+    title: 'Hecho a Mano (2 líneas)',
+    reason: 'Para marcar tus productos',
+    description: 'El texto solo, en dos líneas: compacto, para etiquetas y piezas chicas.',
+    sizesMm: [
+      [30, 11],
+      [40, 15],
+      [50, 18],
+    ],
+  },
+  'hecho-en-argentina-linea': {
+    title: 'Hecho en Argentina (1 línea)',
+    reason: 'Para marcar tus productos',
+    description: 'El texto solo, en una línea: entra en bordes, cintos y etiquetas.',
+    sizesMm: [
+      [94, 5],
+      [113, 6],
+      [132, 7],
+    ],
+  },
+  'hecho-en-argentina-2-lineas': {
+    title: 'Hecho en Argentina (2 líneas)',
+    reason: 'Para marcar tus productos',
+    description: 'El texto solo, en dos líneas: compacto, para etiquetas y piezas chicas.',
+    sizesMm: [
+      [30, 7],
+      [40, 10],
+      [50, 12],
+    ],
+  },
 };
 
 /** Material de la muestra según el uso del sello (los que sabe hacer el generador). */
@@ -93,7 +167,24 @@ export type StampOfferSource = {
 const cm = (mm: number) => (mm / 10).toLocaleString('es-AR', { maximumFractionDigits: 1 });
 const sizeText = (w: number, h: number) => `${cm(w)} × ${cm(h)} cm`;
 
-const STANDARD = ['escudo-argentina', 'sol-de-mayo'] as const;
+/**
+ * Sellos listos que se recomiendan, mechados por pedido (cada pedido ve una combinación,
+ * siempre la misma): uno de "marca de origen" (Hecho a Mano / Hecho en Argentina) y uno patrio
+ * (Escudo / Sol de Mayo). Para cuero y madera (artesanos) va primero el de marca de origen.
+ */
+function pickStandard(seed: string, usoSlug: string | null): string[] {
+  let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  // Dos de marca de origen que no se repitan: un "Hecho a Mano" y un "Hecho en Argentina",
+  // cada uno en una de sus tres versiones (redondo, una línea, dos líneas).
+  const mano = ['hecho-a-mano', 'hecho-a-mano-linea', 'hecho-a-mano-2-lineas'];
+  const arg = ['hecho-en-argentina', 'hecho-en-argentina-2-lineas', 'hecho-en-argentina-linea'];
+  const v = (h >>> 2) % 3;
+  const origin = h % 2 ? [mano[v], arg[(v + 1) % 3]] : [arg[v], mano[(v + 1) % 3]];
+  const patrio = (h >>> 1) % 2 ? ['escudo-argentina', 'sol-de-mayo'] : ['sol-de-mayo', 'escudo-argentina'];
+  const artisan = !usoSlug || ['para-cuero', 'para-madera'].includes(usoSlug);
+  return artisan ? [origin[0], patrio[0], origin[1], patrio[1]] : [patrio[0], origin[0], patrio[1], origin[1]];
+}
 
 /** Medida para la otra versión del mismo logo (null si no hay una que tenga sentido). */
 function versionSize(mm: { width: number; height: number }): { w: number; h: number; smaller: boolean } | null {
@@ -113,7 +204,9 @@ function versionSize(mm: { width: number; height: number }): { w: number; h: num
 
 export function buildStampOffers(
   src: StampOfferSource | null,
-  cotizar: ((widthMm: number, heightMm: number) => number | null) | null
+  cotizar: ((widthMm: number, heightMm: number) => number | null) | null,
+  /** Para mechar los sellos listos entre pedidos (el id del pedido). */
+  seed = ''
 ): StampOffer[] {
   if (!cotizar) return [];
   const offers: StampOffer[] = [];
@@ -143,9 +236,35 @@ export function buildStampOffers(
     }
   }
 
-  // Sellos patrios: en la medida más parecida al sello del cliente (o la M).
+  // Sellos listos: en la medida más parecida al sello del cliente (o la M).
   const refLong = src?.stampMm ? Math.max(src.stampMm.width, src.stampMm.height) : 40;
-  for (const slug of STANDARD) {
+  for (const slug of pickStandard(seed, src?.usoSlug ?? null)) {
+    const extra = PEDIDO_STANDARD[slug];
+    if (extra) {
+      const sizes = extra.sizesMm.map(([w, h]) => ({ label: sizeText(w, h), widthMm: w, heightMm: h }));
+      // La medida del medio: la que más se usa para marcar producto.
+      const pick = sizes[Math.min(1, sizes.length - 1)];
+      const price = cotizar(pick.widthMm, pick.heightMm);
+      if (!price || price <= 0) continue;
+      offers.push({
+        id: `estandar-${slug}-${pick.widthMm}x${pick.heightMm}`,
+        kind: 'estandar',
+        title: extra.title,
+        reason: extra.reason,
+        pitch: extra.description,
+        image: STANDARD_ART[slug],
+        widthMm: pick.widthMm,
+        heightMm: pick.heightMm,
+        sizeLabel: pick.label,
+        priceArs: price,
+        sourceId: null,
+        slug,
+        collection: 'Estándar',
+        mockup: true,
+        sizes,
+      });
+      continue;
+    }
     const d = getStandardStampBySlug(slug);
     if (!d || d.sizes.length === 0) continue;
     const size = [...d.sizes].sort(

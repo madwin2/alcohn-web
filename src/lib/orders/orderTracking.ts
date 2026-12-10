@@ -86,6 +86,11 @@ export type OrderTracking = {
   };
   /** Saldo a pagar antes del envío (0 si ya está todo pago). */
   balance: number;
+  /**
+   * Cómo entra el envío en el saldo: `incluido` (Correo Argentino: ya está sumado) o
+   * `aparte` (Andreani, Via Cargo: el saldo es solo de los productos y se muestra "+ envío").
+   */
+  balanceShipping: 'incluido' | 'aparte' | null;
   /** Todavía no salió: se le puede sumar algo y que viaje en el mismo envío. */
   canAddItems: boolean;
   /**
@@ -184,6 +189,9 @@ type SelloRow = {
   es_prioritario: boolean | null;
   item_config: Record<string, unknown> | null;
   mockup_solicitud_id: string | null;
+  /** Precio y seña del ítem (para separar el envío del saldo). */
+  valor?: number | string | null;
+  senia?: number | string | null;
 };
 
 type CartLine = { title?: unknown; variantSize?: unknown; qty?: unknown; item_type?: unknown; designSlug?: unknown };
@@ -195,6 +203,17 @@ const ITEM_LABELS: Record<string, string> = {
   MANGO_GOLPE: 'Mango de golpe',
   BASE_REMACHADORA: 'Base remachadora',
 };
+
+/**
+ * Saldo del pedido. La app suma el envío al saldo (`restante`); con Andreani y Via Cargo
+ * se muestra solo lo de los productos (valor − seña de cada ítem) y aparte "+ envío".
+ */
+function balanceOf(orden: OrdenRow, rows: SelloRow[], shippingApart: boolean): number {
+  const restante = Math.max(0, num(orden.restante) ?? 0);
+  if (!shippingApart || rows.length === 0 || rows.some((r) => r.valor == null)) return restante;
+  const products = rows.reduce((sum, r) => sum + (num(r.valor) ?? 0) - (num(r.senia) ?? 0), 0);
+  return Math.min(restante, Math.max(0, products));
+}
 
 function itemFromSello(s: SelloRow): TrackingItem {
   const kind = (s.item_type || 'SELLO').toUpperCase();
@@ -216,7 +235,12 @@ function itemFromSello(s: SelloRow): TrackingItem {
     vectorUrl,
     designLongSideMm: longSide && longSide > 3 ? longSide : null,
     photoUrl: ownStorageUrl(s.foto_sello, 'foto'),
-    mockupMaterial: s.tipo === 'Alimento' ? 'pan' : s.tipo === 'Lacre' ? 'lacre' : 'cuero',
+    mockupMaterial:
+      s.tipo === 'Alimento' || s.item_config?.uso_slug === 'para-pan'
+        ? 'pan'
+        : s.tipo === 'Lacre' || s.item_config?.uso_slug === 'para-lacre'
+          ? 'lacre'
+          : 'cuero',
     needsDesign,
     vectorized,
     done: s.estado_fabricacion === 'Hecho',
@@ -489,6 +513,8 @@ export function buildOrderTracking(input: {
 }): OrderTracking {
   const { orden, rows, eta, useProfile } = input;
   const f = orderFacts(orden, rows, input.now);
+  // Andreani y Via Cargo: el envío no va en el saldo que se muestra ("+ envío").
+  const shippingApart = !f.pickup && /andreani|via\s*cargo/i.test(orden.empresa_envio || '');
   const { stages, current } = buildStages({
     paid: f.paid,
     paymentPending: f.paymentPending,
@@ -529,7 +555,8 @@ export function buildOrderTracking(input: {
                     )),
               }
             : null,
-          input.cotizar ?? null
+          input.cotizar ?? null,
+          orden.id
         )
       : [];
 
@@ -577,7 +604,8 @@ export function buildOrderTracking(input: {
       arrivedLikely: f.arrivedLikely,
     },
     // El saldo lo lleva la app en pesos: solo tiene sentido en pedidos de Argentina.
-    balance: f.paid && f.market === 'ar' ? Math.max(0, num(orden.restante) ?? 0) : 0,
+    balance: f.paid && f.market === 'ar' ? balanceOf(orden, rows, shippingApart) : 0,
+    balanceShipping: f.pickup || f.market !== 'ar' ? null : shippingApart ? 'aparte' : /correo/i.test(orden.empresa_envio || '') ? 'incluido' : null,
     // Con la etiqueta lista ya está embalado: no se ofrece sumar.
     canAddItems: !f.dispatched && !f.labelReady,
     canAddDirect:
@@ -619,7 +647,7 @@ export async function getOrderTracking(id: string): Promise<OrderTracking | null
     supabase
       .from('sellos')
       .select(
-        'id, diseno, item_type, tipo, ancho_real, largo_real, ancho_fabricacion_mm, largo_fabricacion_mm, estado_vectorizacion, estado_fabricacion, estado_aspire, archivo_vector_preview, foto_sello, created_at, programa_id, es_prioritario, item_config, mockup_solicitud_id'
+        'id, diseno, item_type, tipo, ancho_real, largo_real, ancho_fabricacion_mm, largo_fabricacion_mm, estado_vectorizacion, estado_fabricacion, estado_aspire, archivo_vector_preview, foto_sello, created_at, programa_id, es_prioritario, item_config, mockup_solicitud_id, valor, senia'
       )
       .eq('orden_id', id)
       .order('created_at', { ascending: true }),

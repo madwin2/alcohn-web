@@ -120,7 +120,8 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
     const { buffer } = await generateRealisticMockup(`data:image/png;base64,${png.toString('base64')}`, material, {
       sizeMm,
       // Escenas que no usan la medida real (cuero): tamaño de presentación que entra en el cuadrado.
-      displayLongMm: Math.min(long, 40),
+      // Los de una línea (muy finos) aprovechan más el ancho para que se lea el texto.
+      displayLongMm: Math.min(long, long / short >= 6 ? 56 : 40),
       uso: tracking.useProfile.usoSlug,
     });
     // Miniatura cuadrada (la tarjeta es cuadrada): recorte centrado, más liviana.
