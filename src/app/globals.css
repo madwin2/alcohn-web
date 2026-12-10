@@ -2389,34 +2389,20 @@ main,
     border-right: 1px solid var(--alcohn-line);
   }
 }
-/* Celular: cada celda alterna entre dos marcas (fundido), escalonado por celda. */
-@media (max-width: 767px) {
-  .brand-gallery__main,
-  .brand-gallery__alt {
-    animation: brand-swap 12s ease-in-out infinite;
-    animation-delay: calc(var(--i, 0) * 0.35s);
-  }
-  .brand-gallery__alt {
-    animation-name: brand-swap-alt;
-  }
+/* Celdas con varias marcas: se turnan con un fundido, escalonado por celda (ver BrandGallery.tsx). */
+.brand-gallery__main,
+.brand-gallery__alt {
+  transition: opacity 0.9s ease-in-out;
+  transition-delay: calc(var(--i, 0) * 0.35s);
 }
-@keyframes brand-swap {
-  0%, 42% { opacity: 1; }
-  50%, 92% { opacity: 0; }
-  100% { opacity: 1; }
-}
-@keyframes brand-swap-alt {
-  0%, 42% { opacity: 0; }
-  50%, 92% { opacity: 1; }
-  100% { opacity: 0; }
+.brand-gallery__main[data-on='false'],
+.brand-gallery__alt[data-on='false'] {
+  opacity: 0;
 }
 @media (prefers-reduced-motion: reduce) {
   .brand-gallery__main,
   .brand-gallery__alt {
-    animation: none;
-  }
-  .brand-gallery__alt {
-    display: none;
+    transition: none;
   }
 }
 /* Logo por área óptica: el mismo "peso" para logos anchos y compactos, con tope de ancho y alto. */

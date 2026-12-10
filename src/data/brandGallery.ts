@@ -49,13 +49,16 @@ export const galleryBrands: Record<string, GalleryBrand> = {
   leutthe: b('leutthe', 'Le Utthe', 7.595),
   ossira: b('ossira', 'Ossira', 7.643),
   narrow: b('narrow', 'Narrow', 10.256),
+  bowen: b('bowen', 'Bowen', 5.874),
+  dignos: b('dignos', 'Dignos', 2.268),
+  goa: b('goa', 'GOA', 2.96),
 };
 
 /**
  * Orden de las celdas (8 × 4 en desktop, el centro 4 × 2 es del título: quedan 24 lugares).
- * Alterna logos anchos y compactos para que el ritmo sea parejo. Ocupan las 24
- * celdas: con 24 marcas, cada una aparece una sola vez. Al sumar más, habrá que agrandar la grilla
- * o rotar marcas.
+ * Alterna logos anchos y compactos para que el ritmo sea parejo. Las marcas que pasan de 24 se
+ * turnan con las primeras: la marca 25 comparte celda con la 1, la 26 con la 2, etc. (en celular,
+ * con 12 lugares, la celda k rota entre las marcas k, k+12, k+24…).
  */
 export const galleryOrder: string[] = [
   // fila 1
@@ -66,6 +69,8 @@ export const galleryOrder: string[] = [
   'jc', 'pucheta', 'vit', 'en',
   // fila 4
   'narrow', 'mistral', 'leutthe', 'flavia', 'superflag', 'patoPampa', 'ossira', 'kosiuko',
+  // se turnan con cheval, dash y kevingstone
+  'bowen', 'dignos', 'goa',
 ];
 
 /** En celular y tablet: cada marca una sola vez. */

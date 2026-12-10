@@ -13,16 +13,20 @@ import { galleryBrands, galleryOrder } from '@/data/brandGallery';
  * Cada logo se escala por área óptica (mismo "peso" visual, sea ancho o compacto) y queda centrado
  * en su celda con aire alrededor. Puntos finos marcan las intersecciones de la retícula, salvo
  * adentro del título. Celular: una pantalla, como en desktop: 3 columnas × 6 filas, el título en las
- * dos del medio y 6 logos arriba y 6 abajo; cada celda alterna entre dos marcas (se ven las 24 sin
- * scrollear). Tablet: el título arriba y las marcas en 4 columnas.
+ * dos del medio y 6 logos arriba y 6 abajo; cada celda rota entre varias marcas (se ven todas sin
+ * scrollear). Tablet: el título arriba y todas las marcas en 4 columnas. Con más de 24 marcas, en
+ * desktop algunas celdas también turnan dos marcas.
  */
 
 const trustWords = ['marcas nacionales', 'importantes talleres', 'empresas reconocidas', 'artesanos', 'emprendedores'];
 const longestTrustWord = trustWords.reduce((a, w) => (w.length > a.length ? w : a), trustWords[0]);
 
 const COLS = 8;
-/** Celular: celdas visibles (6 arriba y 6 abajo del título); cada una alterna con la marca +12. */
+/** Celular: celdas visibles (6 arriba y 6 abajo del título); cada una rota con las marcas +12, +24… */
 const MOBILE_SLOTS = 12;
+/** Desktop: celdas alrededor del título; las marcas que sobran rotan con las primeras (+24). */
+const DESKTOP_SLOTS = 24;
+const SWAP_MS = 6000;
 const ROWS = 4;
 /** Intersecciones interiores del título (líneas 3–5 en x, línea 2 en y): ahí no van cruces. */
 const insideTitle = (i: number, j: number) => i > 2 && i < 6 && j === 2;
@@ -72,16 +76,38 @@ export default function BrandGallery() {
     return () => io.disconnect();
   }, []);
 
-  // Las celdas, en el orden de la retícula. Las repetidas solo se muestran en desktop.
-  const cells = useMemo(() => {
-    const seen = new Set<string>();
-    return galleryOrder.map((key, index) => {
-      const brand = galleryBrands[key];
-      const repeat = seen.has(key);
-      seen.add(key);
-      return { brand, repeat, index };
-    });
+  // Las celdas, en el orden de la retícula.
+  const cells = useMemo(() => galleryOrder.map((key, index) => ({ brand: galleryBrands[key], index })), []);
+
+  // Lugares visibles según el ancho: 12 en celular, 24 en desktop; en tablet entran todas.
+  const [slots, setSlots] = useState(DESKTOP_SLOTS);
+  useEffect(() => {
+    const mobile = window.matchMedia('(max-width: 767px)');
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const update = () => setSlots(mobile.matches ? MOBILE_SLOTS : desktop.matches ? DESKTOP_SLOTS : Infinity);
+    update();
+    mobile.addEventListener('change', update);
+    desktop.addEventListener('change', update);
+    return () => {
+      mobile.removeEventListener('change', update);
+      desktop.removeEventListener('change', update);
+    };
   }, []);
+
+  // Las celdas que tienen más de una marca las turnan (fundido) cada SWAP_MS.
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    if (!inView || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => setTick((t) => t + 1), SWAP_MS);
+    return () => window.clearInterval(timer);
+  }, [inView]);
+
+  /** Marcas que se turnan en la celda `index` (la primera es la propia). */
+  const layersFor = (index: number) => {
+    const layers = [cells[index]];
+    if (index < slots) for (let k = index + slots; k < cells.length; k += slots) layers.push(cells[k]);
+    return layers;
+  };
 
   // Entrada: de a una, desde el título hacia afuera (anillos de la retícula).
   const delayFor = (index: number) => {
@@ -140,60 +166,54 @@ export default function BrandGallery() {
           </div>
 
           {/* Obras: una marca por celda. */}
-          {cells.map(({ brand, repeat, index }) => (
-            <figure
-              key={`${brand.slug}-${index}`}
-              className={`brand-gallery__cell group relative m-0 overflow-hidden md:aspect-[4/3] lg:aspect-auto ${
-                repeat ? 'max-lg:hidden' : ''
-              } ${index >= MOBILE_SLOTS ? 'max-md:hidden' : ''}`}
-              style={{ '--d': `${delayFor(index)}ms`, '--i': index } as CSSProperties}
-              tabIndex={brand.photo || brand.use ? 0 : undefined}
-            >
-              {brand.photo ? (
-                <Image
-                  src={brand.photo}
-                  alt={`${brand.name}${brand.use ? `: ${brand.use.toLowerCase()}` : ''} con sello Alcohn`}
-                  fill
-                  sizes="(min-width: 1024px) 13vw, 34vw"
-                  className="brand-gallery__photo object-cover"
-                />
-              ) : null}
-              <div className="brand-gallery__main absolute inset-0 flex items-center justify-center">
-                <Image
-                  src={brand.logo}
-                  alt={brand.name}
-                  width={Math.round(200 * Math.sqrt(brand.ar))}
-                  height={Math.round(200 / Math.sqrt(brand.ar))}
-                  className="brand-gallery__logo"
-                  style={
-                    { '--ar': brand.ar, '--sqar': Math.sqrt(brand.ar).toFixed(3) } as CSSProperties
-                  }
-                />
-              </div>
-              {index < MOBILE_SLOTS && cells[index + MOBILE_SLOTS] ? (
-                <div aria-hidden="true" className="brand-gallery__alt absolute inset-0 flex items-center justify-center md:hidden">
+          {cells.map(({ brand, index }) => {
+            const layers = layersFor(index);
+            const active = layers.length > 1 ? tick % layers.length : 0;
+            return (
+              <figure
+                key={`${brand.slug}-${index}`}
+                className={`brand-gallery__cell group relative m-0 overflow-hidden md:aspect-[4/3] lg:aspect-auto ${
+                  index >= DESKTOP_SLOTS ? 'lg:hidden' : ''
+                } ${index >= MOBILE_SLOTS ? 'max-md:hidden' : ''}`}
+                style={{ '--d': `${delayFor(index)}ms`, '--i': index } as CSSProperties}
+                tabIndex={brand.photo || brand.use ? 0 : undefined}
+              >
+                {brand.photo ? (
                   <Image
-                    src={cells[index + MOBILE_SLOTS].brand.logo}
-                    alt=""
-                    width={Math.round(200 * Math.sqrt(cells[index + MOBILE_SLOTS].brand.ar))}
-                    height={Math.round(200 / Math.sqrt(cells[index + MOBILE_SLOTS].brand.ar))}
-                    className="brand-gallery__logo"
-                    style={
-                      {
-                        '--ar': cells[index + MOBILE_SLOTS].brand.ar,
-                        '--sqar': Math.sqrt(cells[index + MOBILE_SLOTS].brand.ar).toFixed(3),
-                      } as CSSProperties
-                    }
+                    src={brand.photo}
+                    alt={`${brand.name}${brand.use ? `: ${brand.use.toLowerCase()}` : ''} con sello Alcohn`}
+                    fill
+                    sizes="(min-width: 1024px) 13vw, 34vw"
+                    className="brand-gallery__photo object-cover"
                   />
-                </div>
-              ) : null}
-              {brand.use ? (
-                <figcaption className="brand-gallery__label">
-                  <span className="brand-gallery__use">{brand.use}</span>
-                </figcaption>
-              ) : null}
-            </figure>
-          ))}
+                ) : null}
+                {layers.map((layer, k) => (
+                  <div
+                    key={layer.brand.slug}
+                    aria-hidden={k > 0 ? true : undefined}
+                    data-on={k === active}
+                    className={`${k === 0 ? 'brand-gallery__main' : 'brand-gallery__alt'} absolute inset-0 flex items-center justify-center`}
+                  >
+                    <Image
+                      src={layer.brand.logo}
+                      alt={k === 0 ? layer.brand.name : ''}
+                      width={Math.round(200 * Math.sqrt(layer.brand.ar))}
+                      height={Math.round(200 / Math.sqrt(layer.brand.ar))}
+                      className="brand-gallery__logo"
+                      style={
+                        { '--ar': layer.brand.ar, '--sqar': Math.sqrt(layer.brand.ar).toFixed(3) } as CSSProperties
+                      }
+                    />
+                  </div>
+                ))}
+                {brand.use ? (
+                  <figcaption className="brand-gallery__label">
+                    <span className="brand-gallery__use">{brand.use}</span>
+                  </figcaption>
+                ) : null}
+              </figure>
+            );
+          })}
         </div>
       </div>
     </section>
