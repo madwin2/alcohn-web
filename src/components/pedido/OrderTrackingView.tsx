@@ -22,19 +22,30 @@ function whatsappHref(text: string): string {
 
 /** Titular según la etapa: [frase, remate en bronce]. */
 function heroTitle(t: OrderTracking, variant: OrderTrackingVariant): [string, string] {
-  if (!t.paid) return ['Recibimos tu pedido.', 'Estamos verificando el pago.'];
+  if (!t.paid) {
+    return t.paymentPending ? ['Recibimos tu pedido.', 'Estamos verificando el pago.'] : ['Tu pedido', 'está esperando el pago.'];
+  }
+  // Un pedido de solo accesorios no tiene "sello": se habla del pedido.
+  const noun = t.hasMakeable ? 'Tu sello' : 'Tu pedido';
   const done = t.stages.every((s) => s.status === 'hecho');
-  if (done) return t.shipping.pickup ? ['Tu sello', 'está listo para retirar.'] : ['Tu sello', 'está en camino.'];
+  if (done) {
+    if (t.shipping.pickup) return [noun, 'está listo para retirar.'];
+    return t.shipping.arrivedLikely ? [noun, 'ya debería haber llegado.'] : [noun, 'está en camino.'];
+  }
+  const thanks = t.firstName ? `Gracias, ${t.firstName}.` : 'Gracias por tu compra.';
+  if (!t.hasMakeable) {
+    return variant === 'confirmacion' ? [thanks, 'Ya preparamos tu pedido.'] : ['Recibimos tu pedido.', 'Lo preparamos para el envío.'];
+  }
   if (variant === 'confirmacion' && (t.currentStage === 'diseno' || t.currentStage === 'pago')) {
-    return [t.firstName ? `Gracias, ${t.firstName}.` : 'Gracias por tu compra.', 'Ya estamos con tu sello.'];
+    return [thanks, 'Ya estamos con tu sello.'];
   }
   const byStage: Record<TrackingStageKey, [string, string]> = {
     pago: ['Recibimos tu pedido.', 'Ya está en producción.'],
     diseno: ['Recibimos tu pedido.', 'Estamos preparando tu diseño.'],
     fabricacion:
       t.machine === 'programado' ? ['Tu sello está listo', 'para mecanizarse.'] : ['Tu diseño está listo', 'para entrar a la máquina.'],
-    terminado: t.machine === 'mecanizando' ? ['Ya se está', 'mecanizando en bronce.'] : ['Tu sello ya salió', 'de la máquina.'],
-    envio: ['Tu sello', 'está terminado.'],
+    terminado: t.machine === 'revisando' ? ['Tu sello ya salió', 'de la máquina.'] : ['Ya se está', 'mecanizando en bronce.'],
+    envio: t.shipping.labelReady ? ['Tu sello está terminado.', 'Preparamos el envío.'] : ['Tu sello', 'está terminado.'],
   };
   return byStage[t.currentStage];
 }
@@ -151,8 +162,8 @@ function MobileSumarBar({
   const line = top
     ? `${L('Sumá')} ${L(top.title).toLowerCase()} · $${top.priceArs.toLocaleString('es-AR')}`
     : tracking.suggestions.length > 0
-      ? L('Otro sello o un accesorio')
-      : L('Otro sello: tu firma o una versión chica');
+      ? L('Otro sello o un accesorio, en el mismo envío')
+      : L(tracking.hasMakeable ? 'Otro sello: tu firma o una versión chica' : 'Un sello de bronce con tu logo');
   const go = () => {
     target.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     pushGtmEvent('pedido_sumar_click', { destino: 'barra_celular', recomendado: top?.slug ?? null, market: tracking.market });
@@ -165,7 +176,7 @@ function MobileSumarBar({
     <div
       ref={barRef}
       aria-hidden={!visible}
-      className={`sticky-cta-bar mobile-safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[var(--alcohn-line)] bg-[var(--alcohn-paper)] px-4 pt-3 text-neutral-950 shadow-[0_-12px_32px_rgba(17,16,14,0.18)] transition-transform duration-300 motion-reduce:transition-none lg:hidden ${
+      className={`sticky-cta-bar mobile-safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-[var(--alcohn-line)] bg-[var(--alcohn-paper)] px-4 pt-3 text-neutral-950 shadow-[0_-12px_32px_rgba(0,0,0,0.35)] transition-transform duration-300 motion-reduce:transition-none lg:hidden ${
         visible ? 'translate-y-0' : 'pointer-events-none translate-y-full'
       }`}
     >
@@ -207,35 +218,78 @@ function fmtDay(isoDate: string, withMonth = true): string {
   return `${weekday} ${d.getUTCDate()}${withMonth ? ` de ${month}` : ''}`;
 }
 
-/** Cuándo entra a la máquina: la fecha del programa o el estimado por la cola. */
-function EtaBox({ eta, L }: { eta: NonNullable<OrderTracking['eta']>; L: (s: string) => string }) {
+/** "A", "A y B", "A, B y C". */
+function joinY(list: string[]): string {
+  return list.length <= 1 ? list.join('') : `${list.slice(0, -1).join(', ')} y ${list[list.length - 1]}`;
+}
+
+/**
+ * Cuándo entra a la máquina: la fecha del programa o el estimado por la cola. Si hay sellos
+ * esperando el diseño, la fecha es la de los listos y de los otros solo se dice que esperan.
+ */
+function EtaBox({
+  eta,
+  machine,
+  items,
+  L,
+}: {
+  eta: NonNullable<OrderTracking['eta']>;
+  machine: OrderTracking['machine'];
+  items: OrderTracking['items'];
+  L: (s: string) => string;
+}) {
+  const waiting = eta.waiting ?? [];
+  const titleOf = (id: string) => items.find((i) => i.id === id)?.title ?? L('Otro sello');
+  const waitingTitles = waiting.map(titleOf);
+  const readyTitles = items
+    .filter((i) => (i.needsDesign || i.kind === 'ABECEDARIO') && !i.done && !waiting.includes(i.id))
+    .map((i) => i.title);
+  const subject = waiting.length > 0 ? joinY(readyTitles) : null;
+  const plural = subject ? readyTitles.length > 1 : items.filter((i) => (i.needsDesign || i.kind === 'ABECEDARIO') && !i.done).length > 1;
+  const box =
+    'mt-4 border-l-2 border-[var(--alcohn-bronze)] px-4 py-2 [@media(min-width:1024px)_and_(max-height:820px)]:mt-3 [@media(min-width:1024px)_and_(max-height:820px)]:py-2';
+  const waitLine =
+    waiting.length > 0 ? (
+      <p className="mt-1 text-[13px] text-neutral-400">
+        {joinY(waitingTitles)}: {L('te pasamos la fecha cuando esté el diseño.')}
+      </p>
+    ) : null;
+
   if (eta.kind === 'en_maquina') {
     return (
-      <div className="mt-4 border-l-2 border-[var(--alcohn-bronze)] bg-white/[0.04] px-4 py-3 [@media(min-width:1024px)_and_(max-height:820px)]:mt-3 [@media(min-width:1024px)_and_(max-height:820px)]:py-2">
-        <p className="text-[11px] uppercase tracking-[0.16em] text-neutral-500">{L('En la máquina ahora')}</p>
-        <p className="mt-1 text-[15px] font-semibold leading-snug text-white">
-          {L('Listo para despachar')} {L('el')} {fmtDay(eta.readyBy)}
+      <div className={box}>
+        <p className="text-[11px] uppercase tracking-[0.16em] text-neutral-500">
+          {machine === 'revisando' ? L('Terminando y revisando') : L('En la máquina ahora')}
         </p>
+        <p className="mt-1 text-[15px] font-semibold leading-snug text-white">
+          {subject ? `${subject}: ${L('listo el')} ${fmtDay(eta.readyBy)}` : `${L('Listo para despachar')} ${L('el')} ${fmtDay(eta.readyBy)}`}
+        </p>
+        {waitLine}
       </div>
     );
   }
   const sameDay = eta.machiningFrom === eta.machiningTo;
   const when =
     eta.kind === 'programado' && sameDay
-      ? fmtDay(eta.machiningFrom)
+      ? `${L('el')} ${fmtDay(eta.machiningFrom)}`
       : `${L('entre el')} ${fmtDay(eta.machiningFrom, false)} ${L('y el')} ${fmtDay(eta.machiningTo)}`;
+  const verb = plural ? L('entran a la máquina') : L('entra a la máquina');
   return (
-    <div className="mt-4 border-l-2 border-[var(--alcohn-bronze)] bg-white/[0.04] px-4 py-3 [@media(min-width:1024px)_and_(max-height:820px)]:mt-3 [@media(min-width:1024px)_and_(max-height:820px)]:py-2">
+    <div className={box}>
       <p className="text-[11px] uppercase tracking-[0.16em] text-neutral-500">
         {eta.kind === 'programado' ? L('Programado en la máquina') : L('Fecha estimada')}
       </p>
       <p className="mt-1 text-[15px] font-semibold leading-snug text-white first-letter:uppercase">
-        {L('Entra a la máquina')} {when}
+        {subject ? `${subject} ${verb}` : verb} {when}
       </p>
-      <p className="mt-0.5 text-[13px] text-neutral-400">
-        {L('Listo para despachar')} {L('el')} {fmtDay(eta.readyBy)}
-        {eta.kind === 'estimado' && eta.ahead <= 3 ? ` · ${L('es de los próximos en la cola')}` : ''}
-      </p>
+      {subject ? (
+        waitLine
+      ) : (
+        <p className="mt-0.5 text-[13px] text-neutral-400">
+          {L('Listo para despachar')} {L('el')} {fmtDay(eta.readyBy)}
+          {eta.kind === 'estimado' && eta.ahead <= 3 ? ` · ${L('es de los próximos en la cola')}` : ''}
+        </p>
+      )}
     </div>
   );
 }
@@ -272,7 +326,8 @@ export default function OrderTrackingView({
   );
   const [selected, setSelected] = useState(0);
   const stamp = stamps[Math.min(selected, stamps.length - 1)] ?? null;
-  const showUpsell = tracking.paid && tracking.canAddItems;
+  // También en la confirmación con la transferencia en revisión (se suma al carrito del pedido).
+  const showUpsell = tracking.canAddItems && (tracking.paid || tracking.canAddDirect);
 
   // Alto de una pantalla menos lo que ocupa el encabezado del sitio (barra + menú).
   const rootRef = useRef<HTMLDivElement>(null);
@@ -305,6 +360,11 @@ export default function OrderTrackingView({
     ? tracking.stages.length - 1
     : tracking.stages.findIndex((s) => s.status === 'actual');
   const current = currentIndex >= 0 ? tracking.stages[currentIndex] : null;
+  // Pagado y con el diseño en preparación: el texto de abajo del titular habla del diseño, no del pago.
+  const heroDetail =
+    current?.key === 'pago' && tracking.paid
+      ? tracking.stages.find((s) => s.key === 'diseno')?.detail ?? current.detail
+      : current?.detail ?? null;
 
   const deliveryLabel = tracking.shipping.pickup
     ? L('Retiro en Mar del Plata')
@@ -316,12 +376,12 @@ export default function OrderTrackingView({
     <div
       ref={rootRef}
       style={{ ['--pedido-top' as string]: `${top}px` }}
-      className={`grid bg-[#0e0c0a] text-white
+      className={`grid bg-black text-white
         [grid-template-areas:'titulo'_'visor'_'sumar'_'estado']
         lg:h-[calc(100dvh-var(--pedido-top))] lg:min-h-[560px] lg:grid-rows-[auto_minmax(0,1fr)]
         ${
           showUpsell
-            ? "lg:grid-cols-[minmax(320px,1.1fr)_minmax(0,1.9fr)_minmax(360px,1.15fr)] lg:[grid-template-areas:'titulo_visor_sumar'_'estado_visor_sumar']"
+            ? "lg:grid-cols-[minmax(310px,1fr)_minmax(0,1.85fr)_minmax(380px,1.05fr)] lg:[grid-template-areas:'titulo_visor_sumar'_'estado_visor_sumar']"
             : "lg:grid-cols-[minmax(320px,1fr)_minmax(0,2.6fr)] lg:[grid-template-areas:'titulo_visor'_'estado_visor']"
         }`}
     >
@@ -333,8 +393,8 @@ export default function OrderTrackingView({
         <h1 className="mt-3 text-[2rem] font-semibold leading-[1.04] tracking-tight md:text-[2.4rem] xl:text-[2.6rem] [@media(min-width:1024px)_and_(max-height:820px)]:mt-2 [@media(min-width:1024px)_and_(max-height:820px)]:text-[1.85rem]">
           {L(title)} <span className="text-[var(--alcohn-bronze)]">{L(accent)}</span>
         </h1>
-        {current && <p className="mt-4 text-[14.5px] leading-relaxed text-neutral-300 [@media(min-width:1024px)_and_(max-height:820px)]:mt-2 [@media(min-width:1024px)_and_(max-height:820px)]:text-[13.5px]">{L(current.detail)}</p>}
-        {tracking.eta && <EtaBox eta={tracking.eta} L={L} />}
+        {heroDetail && <p className="mt-4 text-[14.5px] leading-relaxed text-neutral-300 [@media(min-width:1024px)_and_(max-height:820px)]:mt-2 [@media(min-width:1024px)_and_(max-height:820px)]:text-[13.5px]">{L(heroDetail)}</p>}
+        {tracking.eta && <EtaBox eta={tracking.eta} machine={tracking.machine} items={tracking.items} L={L} />}
       </header>
 
       {/* ---------- Sello ---------- */}
@@ -345,7 +405,9 @@ export default function OrderTrackingView({
         {stamp ? (
           <OrderStampViewer stamp={stamp} orderId={tracking.id} market={market} />
         ) : (
-          <StampViewerTeaser market={market} />
+          <StampViewerTeaser market={market} mode={tracking.items.some((i) => i.needsDesign) ? 'pendiente' : 'sin_diseno'}
+            canAdd={showUpsell}
+          />
         )}
         {stamps.length > 1 && (
           <div className="absolute left-3 top-3 max-w-[60%] md:left-5 md:top-5">
@@ -365,7 +427,7 @@ export default function OrderTrackingView({
 
       {/* ---------- Sumá algo más ---------- */}
       {showUpsell && (
-        <aside ref={sumarRef} className="scroll-mt-20 bg-[var(--alcohn-paper)] px-5 py-8 text-neutral-950 [grid-area:sumar] md:px-8 lg:overflow-y-auto lg:px-6 lg:py-8 xl:px-8 [@media(min-width:1024px)_and_(max-height:820px)]:py-5">
+        <aside ref={sumarRef} className="scroll-mt-20 bg-[var(--alcohn-paper)] px-5 py-8 text-neutral-950 [grid-area:sumar] md:px-8 lg:overflow-y-auto lg:px-6 lg:py-6 xl:px-7 [@media(min-width:1024px)_and_(max-height:820px)]:py-3">
           <OrderUpsell tracking={tracking} onUpdated={setTracking} />
         </aside>
       )}
@@ -380,7 +442,7 @@ export default function OrderTrackingView({
         <StageList stages={tracking.stages} L={L} />
 
         {designReview && (
-          <div className="border-l-2 border-[var(--alcohn-bronze)] bg-white/[0.04] px-4 py-3">
+          <div className="border-l-2 border-[var(--alcohn-bronze)] px-4 py-1">
             <p className="text-[14px] font-semibold text-white">{L('¿Ves algo que no esté bien en tu diseño?')}</p>
             <p className="mt-0.5 text-[13px] text-neutral-400">{L('Avisanos antes de que entre a la máquina.')}</p>
             <a
@@ -401,7 +463,9 @@ export default function OrderTrackingView({
         )}
 
         {heroExtra && (
-          <div className="space-y-3 bg-[var(--alcohn-paper)] p-4 text-neutral-900 empty:hidden">{heroExtra}</div>
+          <div className="space-y-3 border-l-2 border-[var(--alcohn-bronze)] pl-4 text-neutral-300 empty:hidden [&_.text-neutral-700]:text-neutral-300 [&_.text-neutral-900]:text-white">
+            {heroExtra}
+          </div>
         )}
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-white/10 pt-5 text-[13px] lg:mt-auto">

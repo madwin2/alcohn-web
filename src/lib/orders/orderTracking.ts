@@ -18,8 +18,12 @@ import { isInternationalMarket } from '@/lib/markets/config';
 import type { MarketCode } from '@/lib/markets/types';
 import { estimateProductionEta, type ProductionEta } from './productionEta';
 import { buildOrderSuggestions, type OrderSuggestion, type OrderUseProfile } from './orderSuggestions';
+import { buildStampOffers, type StampOffer } from './stampOffers';
+import { FREE_SHIPPING_MIN_STAMPS } from '@/lib/shipping/freeShipping';
+import { getCotizadorCatalog } from '@/lib/cotizador/catalogCache';
+import { cotizarRectangularMm } from '@/lib/cotizador/quote';
 
-export type { ProductionEta, OrderSuggestion, OrderUseProfile };
+export type { ProductionEta, OrderSuggestion, OrderUseProfile, StampOffer };
 
 export type TrackingStageKey = 'pago' | 'diseno' | 'fabricacion' | 'terminado' | 'envio';
 
@@ -72,6 +76,13 @@ export type OrderTracking = {
     pickup: boolean;
     tracking: string | null;
     dispatched: boolean;
+    /** Etiqueta del correo lista (estado `Etiqueta Lista`): sale en estos días. */
+    labelReady: boolean;
+    /**
+     * Despachado hace más de ARRIVAL_DAYS días (no hay dato de entrega en la base):
+     * ya debería haber llegado.
+     */
+    arrivedLikely: boolean;
   };
   /** Saldo a pagar antes del envío (0 si ya está todo pago). */
   balance: number;
@@ -79,20 +90,36 @@ export type OrderTracking = {
   canAddItems: boolean;
   /**
    * Se suma directo desde la página (con confirmación) en vez de por WhatsApp: pedidos de
-   * Argentina pagados, de venta, que no salieron. El ítem se suma al saldo del pedido.
+   * Argentina de venta que no salieron, pagados o con la transferencia en revisión.
+   * El ítem se suma al saldo del pedido.
    */
   canAddDirect: boolean;
+  /**
+   * Transferencia en revisión: el pedido todavía no tiene sus sellos en la app (los arma al
+   * validar el pago, desde el carrito). Lo que se suma va al carrito del pedido.
+   */
+  addsToCart: boolean;
   /** Cuándo entra a la máquina (programado o estimado por la cola). */
   eta: ProductionEta | null;
   /**
    * Dónde está en la máquina: `programado` (tiene fecha, todavía no arrancó), `mecanizando`
-   * (estado Haciendo en la app) o null.
+   * (estado Haciendo en la app), `revisando` (Retocar / Verificar: ya salió de la máquina) o null.
    */
-  machine: 'programado' | 'mecanizando' | null;
+  machine: 'programado' | 'mecanizando' | 'revisando' | null;
+  /** Lleva algo que se mecaniza (sello o abecedario). Si no, es un pedido de accesorios. */
+  hasMakeable: boolean;
   /** Uso, material y medida del sello: para recomendar y para arrancar "otro sello". */
   useProfile: OrderUseProfile;
   /** Accesorios para sumar, lo recomendado primero. */
   suggestions: OrderSuggestion[];
+  /** Sellos para sumar con un clic (su logo en otra medida, sellos patrios). Solo Argentina. */
+  stampOffers: StampOffer[];
+  /**
+   * Envío gratis desde FREE_SHIPPING_MIN_STAMPS sellos (Argentina, con envío, sin despachar).
+   * `missing`: sellos que le faltan; `shippingCost`: lo que se cobró de envío (se descuenta del
+   * saldo al sumar el que falta); `applied`: ya lo tiene. Null si no corresponde.
+   */
+  freeShipping: { stamps: number; missing: number; shippingCost: number; applied: boolean } | null;
 };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -105,9 +132,13 @@ export function orderShortId(id: string): string {
   return id.replace(/-/g, '').slice(0, 8).toUpperCase();
 }
 
-/** Solo se muestran archivos de nuestro propio Supabase (nunca una URL arbitraria). */
+/**
+ * Solo se muestran archivos de nuestro propio Supabase (nunca una URL arbitraria) o de la
+ * propia web (`/images/…`, para los pedidos de ejemplo).
+ */
 function ownStorageUrl(url: unknown, bucket: 'vector' | 'foto'): string | null {
   if (typeof url !== 'string' || !url) return null;
+  if (url.startsWith('/images/') && !url.includes('..')) return url;
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!base) return null;
   return url.startsWith(`${base.replace(/\/$/, '')}/storage/v1/object/public/${bucket}/`) ? url : null;
@@ -117,6 +148,9 @@ const DESIGN_KINDS = new Set(['SELLO']);
 const VECTOR_DONE = new Set(['VECTORIZADO', 'DESCARGADO']);
 /** Ya arrancó en la máquina (Haciendo) o salió y se está revisando (Retocar / Verificar). */
 const MACHINING = new Set(['Haciendo', 'Retocar', 'Verificar']);
+const REVIEWING = new Set(['Retocar', 'Verificar']);
+/** Días desde el despacho a partir de los que se da por llegado (no hay dato de entrega). */
+export const ARRIVAL_DAYS = 10;
 const DISPATCHED = new Set(['Despachado', 'Seguimiento Enviado']);
 
 function num(v: unknown): number | null {
@@ -216,20 +250,29 @@ function itemsFromCart(cart: unknown): TrackingItem[] {
   });
 }
 
+function isMakeable(i: TrackingItem): boolean {
+  return i.needsDesign || i.kind === 'ABECEDARIO';
+}
+
 function buildStages(o: {
   paid: boolean;
   paymentPending: boolean;
   items: TrackingItem[];
   machining: boolean;
+  reviewing: boolean;
   programmed: boolean;
   dispatched: boolean;
   pickup: boolean;
   tracking: string | null;
+  labelReady: boolean;
+  arrivedLikely: boolean;
 }): { stages: TrackingStage[]; current: TrackingStageKey } {
   const design = o.items.filter((i) => i.needsDesign);
+  const makeable = o.items.filter(isMakeable);
   const allVectorized = design.length > 0 ? design.every((i) => i.vectorized) : o.paid;
   const someVectorized = design.some((i) => i.vectorized);
-  const allDone = o.items.length > 0 && o.items.filter((i) => i.needsDesign || i.kind === 'ABECEDARIO').every((i) => i.done);
+  // Un pedido de solo accesorios no pasa por la máquina: con el pago ya está para preparar.
+  const allDone = makeable.length > 0 ? makeable.every((i) => i.done) : o.items.length > 0;
 
   // Cada hito se da por cumplido si se cumplió uno posterior (la app no siempre marca todo).
   const reached = {
@@ -243,7 +286,8 @@ function buildStages(o: {
   reached.diseno = reached.fabricacion || (o.paid && allVectorized);
   reached.pago = reached.pago || reached.diseno;
 
-  const order: TrackingStageKey[] = ['pago', 'diseno', 'fabricacion', 'terminado', 'envio'];
+  const order: TrackingStageKey[] =
+    makeable.length > 0 ? ['pago', 'diseno', 'fabricacion', 'terminado', 'envio'] : ['pago', 'terminado', 'envio'];
   const firstPending = order.find((k) => !reached[k]);
   const current: TrackingStageKey = firstPending ?? 'envio';
 
@@ -259,19 +303,28 @@ function buildStages(o: {
         : 'Tu diseño está vectorizado: es el archivo exacto que va a seguir la fresa.'
       : someVectorized
         ? 'Ya vectorizamos parte de tu pedido; el resto está en preparación.'
-        : 'Pasamos tu logo a vector, el archivo que sigue la máquina. Acá vas a ver tu sello en 3D apenas esté listo.',
+        : 'El próximo paso es vectorizar tu logo; después entra a la máquina para mecanizarse en bronce. Acá vas a ver tu sello en 3D apenas terminemos el vector.',
     fabricacion: reached.fabricacion
-      ? 'Tu sello está en la fresadora CNC: se mecaniza en bronce siguiendo tu vector.'
+      ? o.reviewing && !reached.terminado
+        ? 'Ya se mecanizó en bronce: lo estamos terminando y revisando antes de despacharlo.'
+        : 'Tu sello está en la fresadora CNC: se mecaniza en bronce siguiendo tu vector.'
       : 'Con el diseño listo, tu sello entra a la máquina.',
-    terminado: reached.terminado
-      ? 'Salió de la máquina, lo terminamos y lo revisamos antes de despacharlo.'
-      : 'Al salir de la máquina lo terminamos a mano y lo controlamos.',
+    terminado:
+      makeable.length === 0
+        ? 'Preparamos tu pedido y lo revisamos antes de despacharlo.'
+        : reached.terminado
+          ? o.labelReady && !o.dispatched
+            ? 'Tu sello está terminado y revisado. Ya tenemos la etiqueta del envío: sale en estos días.'
+            : 'Salió de la máquina, lo terminamos y lo revisamos antes de despacharlo.'
+          : 'Al salir de la máquina lo terminamos a mano y lo controlamos.',
     envio: o.dispatched
       ? o.pickup
         ? 'Tu pedido está listo para retirar.'
-        : o.tracking
-          ? `Tu pedido está en camino. Número de seguimiento: ${o.tracking}.`
-          : 'Tu pedido está en camino.'
+        : o.arrivedLikely
+          ? 'Lo despachamos hace unos días: ya debería haberte llegado. Si todavía no lo recibiste, escribinos y lo rastreamos.'
+          : o.tracking
+            ? `Tu pedido está en camino. Número de seguimiento: ${o.tracking}.`
+            : 'Tu pedido está en camino.'
       : o.pickup
         ? 'Te avisamos por WhatsApp cuando esté listo para retirar.'
         : 'Te mandamos el número de seguimiento por WhatsApp cuando lo despachemos.',
@@ -281,8 +334,8 @@ function buildStages(o: {
     pago: o.paid ? 'Pago confirmado' : 'Pago',
     diseno: 'Diseño listo para mecanizar',
     fabricacion: 'En la máquina',
-    terminado: 'Terminado',
-    envio: o.pickup ? 'Listo para retirar' : 'En camino',
+    terminado: makeable.length > 0 ? 'Terminado' : 'Pedido preparado',
+    envio: o.pickup ? 'Listo para retirar' : o.arrivedLikely ? 'Despachado' : 'En camino',
   };
 
   // "En curso" es la última etapa alcanzada (lo que está pasando ahora); si no se alcanzó
@@ -368,6 +421,187 @@ async function orderUseProfile(
   return { usoSlug, material, stampMm };
 }
 
+/** Columnas de `ordenes` que usa el seguimiento. */
+export type OrdenRow = {
+  id: string;
+  created_at: string | null;
+  origen: string | null;
+  estado_pago_web: string | null;
+  estado_orden: string | null;
+  estado_envio: string | null;
+  empresa_envio: string | null;
+  tipo_envio: string | null;
+  seguimiento: string | null;
+  seguimiento_enviado_at: string | null;
+  restante: number | string | null;
+  carrito_json: unknown;
+  notas_web: unknown;
+  cliente_id?: string | null;
+  tipo_pedido: string | null;
+  mockup_solicitud_id: string | null;
+};
+
+export type { SelloRow };
+
+/** Los mismos datos que se leen en ese orden (los pedidos de ejemplo los arman a mano). */
+export function orderFacts(orden: OrdenRow, rows: SelloRow[], now: Date = new Date()) {
+  const market = orderMarket(orden.notas_web, orden.carrito_json);
+  const isWeb = orden.origen === 'Web';
+  const paid = !isWeb || orden.estado_pago_web === 'pagado';
+  const paymentPending = isWeb && !paid && orden.estado_pago_web !== 'abandonado';
+  const items = rows.length > 0 ? rows.map(itemFromSello) : itemsFromCart(orden.carrito_json);
+
+  // "Retiro" o "Retiro en Persona" (la app usa los dos).
+  const pickup = /^retiro/i.test(orden.empresa_envio || '') || orden.tipo_envio === 'Retiro';
+  const dispatched = DISPATCHED.has(orden.estado_envio || '') || DISPATCHED.has(orden.estado_orden || '');
+  const tracking =
+    dispatched && typeof orden.seguimiento === 'string' && orden.seguimiento.trim() ? orden.seguimiento.trim() : null;
+  const labelReady = !dispatched && orden.estado_envio === 'Etiqueta Lista';
+  const dispatchedAt = orden.seguimiento_enviado_at ? new Date(orden.seguimiento_enviado_at) : null;
+  const arrivedLikely =
+    dispatched && !pickup && dispatchedAt !== null && now.getTime() - dispatchedAt.getTime() > ARRIVAL_DAYS * 86400000;
+
+  const pendingRows = rows.filter((s) => s.estado_fabricacion !== 'Hecho');
+  const machiningRows = pendingRows.filter((s) => MACHINING.has(s.estado_fabricacion || ''));
+  const machining = machiningRows.length > 0;
+  // Revisando: lo que está en curso ya salió de la máquina (Retocar / Verificar), nada en Haciendo.
+  const reviewing = machining && machiningRows.every((s) => REVIEWING.has(s.estado_fabricacion || ''));
+  // Programado: tiene programa (o máquina asignada) pero todavía no arrancó.
+  const programmed =
+    !machining && pendingRows.some((s) => s.estado_fabricacion === 'Programado' || Boolean(s.programa_id) || Boolean(s.estado_aspire));
+
+  return { market, paid, paymentPending, items, pickup, dispatched, tracking, labelReady, arrivedLikely, machining, reviewing, programmed };
+}
+
+/**
+ * Arma el seguimiento con los datos ya leídos. Sin acceso a la base: la usan la página real
+ * y los pedidos de ejemplo (`/pedido/ejemplos`), así los dos muestran exactamente lo mismo.
+ */
+export function buildOrderTracking(input: {
+  orden: OrdenRow;
+  rows: SelloRow[];
+  clienteNombre: string | null;
+  eta: ProductionEta | null;
+  useProfile: OrderUseProfile;
+  now?: Date;
+  /** Precio por transferencia de un sello de esa medida (mm); sin esto no hay `stampOffers`. */
+  cotizar?: ((widthMm: number, heightMm: number) => number | null) | null;
+}): OrderTracking {
+  const { orden, rows, eta, useProfile } = input;
+  const f = orderFacts(orden, rows, input.now);
+  const { stages, current } = buildStages({
+    paid: f.paid,
+    paymentPending: f.paymentPending,
+    items: f.items,
+    machining: f.machining,
+    reviewing: f.reviewing,
+    programmed: f.programmed,
+    dispatched: f.dispatched,
+    pickup: f.pickup,
+    tracking: f.tracking,
+    labelReady: f.labelReady,
+    arrivedLikely: f.arrivedLikely,
+  });
+
+  const ownedKinds = f.items.map((i) => i.kind);
+  // Ventas y pedidos internos de prueba (para probar el alta real); garantías y regalos no.
+  const tipoVenta = ['Venta', 'Prueba'].includes(orden.tipo_pedido ?? 'Venta');
+
+  // El sello del que sale "tu mismo logo en otra medida": el primero con diseño.
+  const mainStamp = f.items.find((i) => i.needsDesign) ?? null;
+  const stampOffers =
+    f.market === 'ar' && !f.dispatched && !f.labelReady
+      ? buildStampOffers(
+          mainStamp
+            ? {
+                sourceId: rows.length > 0 ? mainStamp.id : null,
+                title: mainStamp.title,
+                vectorUrl: mainStamp.vectorUrl,
+                stampMm: useProfile.stampMm,
+                usoSlug: useProfile.usoSlug,
+                hasLogo:
+                  Boolean(mainStamp.vectorUrl) ||
+                  Boolean(orden.mockup_solicitud_id) ||
+                  rows.some((r) => Boolean(r.mockup_solicitud_id)) ||
+                  (Array.isArray(orden.carrito_json) &&
+                    orden.carrito_json.some(
+                      (l) => typeof (l as { mockupSolicitudId?: unknown })?.mockupSolicitudId === 'string'
+                    )),
+              }
+            : null,
+          input.cotizar ?? null
+        )
+      : [];
+
+  // Transferencia con comprobante, sin validar: los sellos todavía no existen; se suma al carrito.
+  const transferPending =
+    !f.paid && orden.estado_pago_web === 'esperando_comprobante' && rows.length === 0 && Array.isArray(orden.carrito_json) && orden.carrito_json.length > 0;
+
+  // Envío gratis desde 3 sellos: cuántos tiene y cuánto se cobró de envío.
+  const notas = (orden.notas_web && typeof orden.notas_web === 'object' ? orden.notas_web : {}) as Record<string, unknown>;
+  const stampUnits = f.items
+    .filter((i) => i.kind === 'SELLO' || i.kind === 'ABECEDARIO')
+    .reduce((n, i) => n + i.qty, 0);
+  const envioCosto = Number(notas.envio_costo);
+  const freeShipping =
+    f.market === 'ar' && !f.pickup && !f.dispatched && !f.labelReady && stampUnits > 0
+      ? {
+          stamps: stampUnits,
+          missing: Math.max(0, FREE_SHIPPING_MIN_STAMPS - stampUnits),
+          shippingCost: Number.isFinite(envioCosto) && envioCosto > 0 ? envioCosto : 0,
+          applied: notas.envio_gratis === true || stampUnits >= FREE_SHIPPING_MIN_STAMPS,
+        }
+      : null;
+
+  const rawName = (input.clienteNombre || '').trim();
+  const firstName = rawName ? rawName.split(/\s+/)[0].replace(/^./, (c) => c.toUpperCase()) : null;
+
+  return {
+    id: orden.id,
+    market: f.market,
+    shortId: orderShortId(orden.id),
+    createdAt: orden.created_at ?? null,
+    firstName,
+    paid: f.paid,
+    paymentPending: f.paymentPending,
+    stages,
+    currentStage: current,
+    items: f.items,
+    shipping: {
+      company: f.pickup ? null : orden.empresa_envio ?? (f.market !== 'ar' ? 'DHL Express' : null),
+      type: orden.tipo_envio ?? null,
+      pickup: f.pickup,
+      tracking: f.tracking,
+      dispatched: f.dispatched,
+      labelReady: f.labelReady,
+      arrivedLikely: f.arrivedLikely,
+    },
+    // El saldo lo lleva la app en pesos: solo tiene sentido en pedidos de Argentina.
+    balance: f.paid && f.market === 'ar' ? Math.max(0, num(orden.restante) ?? 0) : 0,
+    // Con la etiqueta lista ya está embalado: no se ofrece sumar.
+    canAddItems: !f.dispatched && !f.labelReady,
+    canAddDirect:
+      f.market === 'ar' && !f.dispatched && !f.labelReady && tipoVenta && ((f.paid && rows.length > 0) || transferPending),
+    addsToCart: transferPending,
+    eta,
+    machine:
+      !f.paid || f.dispatched
+        ? null
+        : f.machining
+          ? f.reviewing
+            ? 'revisando'
+            : 'mecanizando'
+          : f.programmed
+            ? 'programado'
+            : null,
+    hasMakeable: f.items.some(isMakeable),
+    useProfile,
+    suggestions: buildOrderSuggestions(useProfile, ownedKinds),
+    stampOffers,
+    freeShipping,
+  };
+}
+
 export async function getOrderTracking(id: string): Promise<OrderTracking | null> {
   if (!isOrderId(id) || !isSupabaseConfigured()) return null;
   const supabase = getSupabaseAdmin();
@@ -375,7 +609,7 @@ export async function getOrderTracking(id: string): Promise<OrderTracking | null
   const { data: orden, error } = await supabase
     .from('ordenes')
     .select(
-      'id, created_at, origen, estado_pago_web, estado_orden, estado_envio, empresa_envio, tipo_envio, seguimiento, restante, carrito_json, notas_web, cliente_id, tipo_pedido, mockup_solicitud_id'
+      'id, created_at, origen, estado_pago_web, estado_orden, estado_envio, empresa_envio, tipo_envio, seguimiento, seguimiento_enviado_at, restante, carrito_json, notas_web, cliente_id, tipo_pedido, mockup_solicitud_id'
     )
     .eq('id', id)
     .maybeSingle();
@@ -392,60 +626,22 @@ export async function getOrderTracking(id: string): Promise<OrderTracking | null
     supabase.from('clientes').select('nombre').eq('id', orden.cliente_id).maybeSingle(),
   ]);
 
-  const market = orderMarket(orden.notas_web, orden.carrito_json);
-  const isWeb = orden.origen === 'Web';
-  const paid = !isWeb || orden.estado_pago_web === 'pagado';
-  const paymentPending = isWeb && !paid && orden.estado_pago_web !== 'abandonado';
-
   const rows = (sellos ?? []) as SelloRow[];
-  const items = rows.length > 0 ? rows.map(itemFromSello) : itemsFromCart(orden.carrito_json);
-
-  const pickup = orden.empresa_envio === 'Retiro' || orden.tipo_envio === 'Retiro';
-  const dispatched =
-    DISPATCHED.has(orden.estado_envio || '') || DISPATCHED.has(orden.estado_orden || '');
-  const tracking = dispatched && typeof orden.seguimiento === 'string' && orden.seguimiento.trim() ? orden.seguimiento.trim() : null;
-  const pendingRows = rows.filter((s) => s.estado_fabricacion !== 'Hecho');
-  const machining = pendingRows.some((s) => MACHINING.has(s.estado_fabricacion || ''));
-  // Programado: tiene programa (o máquina asignada) pero todavía no arrancó.
-  const programmed =
-    !machining && pendingRows.some((s) => s.estado_fabricacion === 'Programado' || Boolean(s.programa_id) || Boolean(s.estado_aspire));
-
-  const { stages, current } = buildStages({ paid, paymentPending, items, machining, programmed, dispatched, pickup, tracking });
+  const o = orden as OrdenRow;
+  const isWeb = o.origen === 'Web';
+  const paid = !isWeb || o.estado_pago_web === 'pagado';
+  const dispatched = DISPATCHED.has(o.estado_envio || '') || DISPATCHED.has(o.estado_orden || '');
 
   const eta = await estimateProductionEta(supabase, rows, { paid, dispatched }).catch(() => null);
-  const useProfile = await orderUseProfile(supabase, rows, orden.carrito_json, orden.mockup_solicitud_id);
-  const ownedKinds = items.map((i) => i.kind);
-  // Ventas y pedidos internos de prueba (para probar el alta real); garantías y regalos no.
-  const tipoVenta = ['Venta', 'Prueba'].includes(orden.tipo_pedido ?? 'Venta');
+  const useProfile = await orderUseProfile(supabase, rows, o.carrito_json, o.mockup_solicitud_id);
+  const catalog = await getCotizadorCatalog().catch(() => null);
 
-  const rawName = typeof cliente?.nombre === 'string' ? cliente.nombre.trim() : '';
-  const firstName = rawName ? rawName.split(/\s+/)[0].replace(/^./, (c) => c.toUpperCase()) : null;
-
-  return {
-    id: orden.id,
-    market,
-    shortId: orderShortId(orden.id),
-    createdAt: orden.created_at ?? null,
-    firstName,
-    paid,
-    paymentPending,
-    stages,
-    currentStage: current,
-    items,
-    shipping: {
-      company: pickup ? null : orden.empresa_envio ?? (market !== 'ar' ? 'DHL Express' : null),
-      type: orden.tipo_envio ?? null,
-      pickup,
-      tracking,
-      dispatched,
-    },
-    // El saldo lo lleva la app en pesos: solo tiene sentido en pedidos de Argentina.
-    balance: paid && market === 'ar' ? Math.max(0, num(orden.restante) ?? 0) : 0,
-    canAddItems: !dispatched,
-    canAddDirect: market === 'ar' && paid && !dispatched && tipoVenta && rows.length > 0,
+  return buildOrderTracking({
+    orden: o,
+    rows,
+    clienteNombre: typeof cliente?.nombre === 'string' ? cliente.nombre : null,
     eta,
-    machine: !paid || dispatched ? null : machining ? 'mecanizando' : programmed ? 'programado' : null,
     useProfile,
-    suggestions: buildOrderSuggestions(useProfile, ownedKinds),
-  };
+    cotizar: catalog ? (w, h) => cotizarRectangularMm(catalog, w, h)?.precio_transferencia_ars ?? null : null,
+  });
 }

@@ -9,7 +9,7 @@ import type { MarketCode } from '@/lib/markets/types';
 
 function ViewerSkeleton({ label }: { label: string }) {
   return (
-    <div className="flex h-full w-full items-center justify-center bg-[#0e0c0a] text-[13px] text-neutral-500">
+    <div className="flex h-full w-full items-center justify-center bg-black text-[13px] text-neutral-500">
       {label}
     </div>
   );
@@ -67,7 +67,7 @@ function MockupView({
   const [state, setState] = useState<'cargando' | 'ok' | 'error'>('cargando');
   useEffect(() => setState('cargando'), [src]);
   return (
-    <div className="relative h-full w-full bg-[#1a1714]">
+    <div className="relative h-full w-full bg-black">
       {state === 'cargando' && (
         <div className="absolute inset-0 flex items-center justify-center text-[13px] text-neutral-500">
           {L('Preparando la muestra…')}
@@ -215,7 +215,7 @@ export function OrderStampViewer({
         : L('Tu sello terminado, recién salido de la máquina.');
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#0e0c0a]">
+    <div className="relative h-full w-full overflow-hidden bg-black">
       <div className="absolute inset-0" onPointerDown={() => effectiveView === '3d' && track('girar')}>
         {effectiveView === 'foto' && stamp.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- foto de nuestro storage, tamaño variable
@@ -273,11 +273,23 @@ export function OrderStampViewer({
   );
 }
 
-/** Mientras se vectoriza: el sello de Alcohn como ejemplo de lo que va a ver. */
-export function StampViewerTeaser({ market }: { market: MarketCode }) {
+/**
+ * Mientras se vectoriza: el sello de Alcohn como ejemplo de lo que va a ver.
+ * `sin_diseno`: el pedido no lleva un diseño propio (accesorios, abecedario).
+ */
+export function StampViewerTeaser({
+  market,
+  mode = 'pendiente',
+  canAdd = false,
+}: {
+  market: MarketCode;
+  mode?: 'pendiente' | 'sin_diseno';
+  /** Todavía se le puede sumar algo al pedido. */
+  canAdd?: boolean;
+}) {
   const L = (s: string) => localizeText(s, market);
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#0e0c0a]">
+    <div className="relative h-full w-full overflow-hidden bg-black">
       <div className="absolute inset-0">
         <BronzeStamp3D background="dark" lighting="hdri-08" pointerScope="element" />
       </div>
@@ -286,9 +298,20 @@ export function StampViewerTeaser({ market }: { market: MarketCode }) {
       </span>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pb-4 pt-20 md:px-6 md:pb-6">
         <p className="max-w-xl text-[14px] leading-relaxed text-neutral-200">
-          <strong className="font-semibold text-white">{L('Acá vas a ver tu sello en 3D.')}</strong>{' '}
-          {L(
-            'Apenas vectoricemos tu diseño, antes de que entre a la máquina, lo vas a poder girar y ver cómo marca sobre cuero o madera.'
+          {mode === 'sin_diseno' ? (
+            <>
+              <strong className="font-semibold text-white">{L('Así es un sello de bronce Alcohn.')}</strong>{' '}
+              {canAdd
+                ? L('Si querés uno con tu logo, lo podés sumar a este pedido y viaja en el mismo envío.')
+                : L('Mecanizado en bronce macizo, con tu logo, para marcar cuero, madera y más.')}
+            </>
+          ) : (
+            <>
+              <strong className="font-semibold text-white">{L('Acá vas a ver tu sello en 3D.')}</strong>{' '}
+              {L(
+                'Apenas vectoricemos tu diseño, antes de que entre a la máquina, lo vas a poder girar y ver cómo marca sobre cuero o madera.'
+              )}
+            </>
           )}
         </p>
       </div>

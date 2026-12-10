@@ -11,6 +11,7 @@ import sharp from 'sharp';
 import { getSupabaseAdminNoStore as getSupabaseAdmin, isSupabaseConfigured } from '@/lib/supabase/admin';
 import { generateRealisticMockup } from '@/lib/mockupGenerator';
 import { isOrderId } from '@/lib/orders/orderTracking';
+import { EXAMPLE_VECTOR, isExampleOrderId } from '@/lib/orders/orderExamples';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -30,20 +31,26 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
   if (!isOrderId(params.id) || !isOrderId(selloId) || !MATERIALES.has(material)) {
     return NextResponse.json({ error: 'Parámetros inválidos' }, { status: 400, headers: NO_STORE });
   }
-  if (!isSupabaseConfigured()) {
+  // Pedidos de ejemplo (`/pedido/ejemplos`): el vector de ejemplo de la web.
+  const example = isExampleOrderId(params.id);
+  if (!example && !isSupabaseConfigured()) {
     return NextResponse.json({ error: 'Sin base' }, { status: 503, headers: NO_STORE });
   }
 
-  const { data: sello } = await getSupabaseAdmin()
-    .from('sellos')
-    .select('id, orden_id, archivo_vector_preview, ancho_fabricacion_mm, largo_fabricacion_mm')
-    .eq('id', selloId)
-    .eq('orden_id', params.id)
-    .maybeSingle();
+  const sello = example
+    ? { archivo_vector_preview: new URL(EXAMPLE_VECTOR, req.url).toString(), ancho_fabricacion_mm: 40, largo_fabricacion_mm: 9.8 }
+    : (
+        await getSupabaseAdmin()
+          .from('sellos')
+          .select('id, orden_id, archivo_vector_preview, ancho_fabricacion_mm, largo_fabricacion_mm')
+          .eq('id', selloId)
+          .eq('orden_id', params.id)
+          .maybeSingle()
+      ).data;
 
   const base = (process.env.NEXT_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
   const vectorUrl = typeof sello?.archivo_vector_preview === 'string' ? sello.archivo_vector_preview : '';
-  if (!sello || !base || !vectorUrl.startsWith(`${base}/storage/v1/object/public/vector/`)) {
+  if (!sello || (!example && (!base || !vectorUrl.startsWith(`${base}/storage/v1/object/public/vector/`)))) {
     return NextResponse.json({ error: 'Sin vector' }, { status: 404, headers: NO_STORE });
   }
 

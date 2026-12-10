@@ -5,7 +5,8 @@ import { isTestMode, logTestMode } from '@/lib/testMode';
 
 export type SumarBody =
   | { tipo: 'accesorio'; slug: string; key: string }
-  | { tipo: 'sello'; solicitudId: string; widthMm: number; heightMm: number; usoSlug: string; key: string };
+  | { tipo: 'sello'; solicitudId: string; widthMm: number; heightMm: number; usoSlug: string; key: string }
+  | { tipo: 'oferta'; offerId: string; key: string; widthMm?: number; heightMm?: number };
 
 export type SumarResult = { tracking: OrderTracking; price: number; title: string };
 

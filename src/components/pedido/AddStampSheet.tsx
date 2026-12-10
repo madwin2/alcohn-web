@@ -41,11 +41,14 @@ export default function AddStampSheet({
   onClose,
   tracking,
   onAdded,
+  credit = 0,
 }: {
   open: boolean;
   onClose: () => void;
   tracking: OrderTracking;
   onAdded: (t: OrderTracking, info: { title: string; price: number }) => void;
+  /** Bonificación de envío si este sello completa los 3 (se descuenta del precio). */
+  credit?: number;
 }) {
   const titleId = useId();
   const defaultUso =
@@ -334,15 +337,21 @@ export default function AddStampSheet({
 
             {/* En celular queda fijo abajo de la ventana: precio y botón siempre a mano. */}
             <div className="sticky bottom-0 -mx-5 mt-auto border-t border-[var(--alcohn-line)] bg-[var(--alcohn-paper)] px-5 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 sm:static sm:mx-0 sm:px-0 sm:pb-0 sm:pt-4">
+              {mm && credit > 0 && typeof currentPrice === 'number' && (
+                <div className="mb-1 flex items-baseline justify-between gap-3 text-[13px] text-[var(--alcohn-bronze-dark)]">
+                  <span>Envío gratis: llegás a 3 sellos</span>
+                  <span className="tabular-nums">−${Math.min(credit, currentPrice).toLocaleString('es-AR')}</span>
+                </div>
+              )}
               {mm && (
                 <div className="flex items-baseline justify-between gap-3">
-                  <span className="text-[14px] text-neutral-600">Precio por transferencia</span>
+                  <span className="text-[14px] text-neutral-600">{credit > 0 ? 'Se suma al saldo' : 'Precio por transferencia'}</span>
                   <span className="text-xl font-semibold tabular-nums">
                     {currentPrice === undefined
                       ? '…'
                       : currentPrice === null
                         ? 'A cotizar'
-                        : `$${currentPrice.toLocaleString('es-AR')}`}
+                        : `$${Math.max(0, currentPrice - credit).toLocaleString('es-AR')}`}
                   </span>
                 </div>
               )}
