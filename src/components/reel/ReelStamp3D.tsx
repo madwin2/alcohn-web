@@ -15,6 +15,8 @@ import { floatOffset, spinAngle } from './reelTimeline';
 const TILT = 0.95;
 const FLOOR_Y = -2.75;
 const BG = '#0e0c0a';
+/** Profundidad máxima del bloque (unidades de escena) para no tapar el título ni los logos. */
+const MAX_DEPTH = 1.8;
 
 /**
  * Calidad del 3D. Al grabar en el servidor (WebGL por software, 2 núcleos) cada píxel cuesta:
@@ -69,7 +71,9 @@ export type ReelStamp3DProps = {
 function ReelStamp3D({ svg, longSideMm, form = 'placa', timeRef, frameKey = 0, mode, onReady }: ReelStamp3DProps) {
   const design = useMemo(() => buildCustomerStampDesign(svg, longSideMm, form, { stripBack: true }), [svg, longSideMm, form]);
   const block = stampBlockSize(design);
-  const fit = block ? BASE_WIDTH / Math.max(block.width, block.depth) : 1;
+  // Entra en el hueco entre el título y los logos: tope por ancho y también por profundidad (lo que
+  // se ve de alto, inclinado hacia cámara). El giro es sobre el eje vertical: el alto no cambia.
+  const fit = block ? Math.min(BASE_WIDTH / block.width, MAX_DEPTH / block.depth) : 1;
   const centerY = (RELIEF - BLOCK_THICKNESS) / 2;
   const q = QUALITY[mode];
 
