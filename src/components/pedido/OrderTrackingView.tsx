@@ -403,7 +403,7 @@ export default function OrderTrackingView({
         className="relative aspect-[6/5] w-full [grid-area:visor] sm:aspect-square lg:aspect-auto lg:h-full"
       >
         {stamp ? (
-          <OrderStampViewer stamp={stamp} orderId={tracking.id} market={market} />
+          <OrderStampViewer stamp={stamp} orderId={tracking.id} market={market} shareVideoUrl={tracking.shareVideoUrl} />
         ) : (
           <StampViewerTeaser market={market} mode={tracking.items.some((i) => i.needsDesign) ? 'pendiente' : 'sin_diseno'}
             canAdd={showUpsell}

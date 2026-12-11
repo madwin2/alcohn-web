@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { pushGtmEvent } from '@/lib/analytics/gtm';
 import { trackEvent } from '@/lib/analytics/client';
 import { localizeText } from '@/lib/markets/localizeText';
+import ShareReelButton from './ShareReelButton';
 import type { MarketCode } from '@/lib/markets/types';
 
 function ViewerSkeleton({ label }: { label: string }) {
@@ -160,10 +161,13 @@ export function OrderStampViewer({
   stamp,
   orderId,
   market,
+  shareVideoUrl = null,
 }: {
   stamp: ViewerStamp;
   orderId: string;
   market: MarketCode;
+  /** Video 9:16 del sello para compartir en Instagram (si ya se grabó). */
+  shareVideoUrl?: string | null;
 }) {
   const L = (s: string) => localizeText(s, market);
   const [view, setView] = useState<View>(stamp.photoUrl ? 'foto' : '3d');
@@ -272,6 +276,23 @@ export function OrderStampViewer({
           </svg>
           {L('Descargar vector (SVG)')}
         </button>
+      )}
+
+      {/* Video para Instagram, arriba a la derecha (ahí van los materiales en "Cómo marca") */}
+      {shareVideoUrl && effectiveView !== 'marca' && (
+        <div className="absolute right-3 top-3 md:right-5 md:top-5">
+          <ShareReelButton
+            videoUrl={shareVideoUrl}
+            fileName={`${slugFile(stamp.title)}.mp4`}
+            label={{
+              share: L('Compartir en Instagram'),
+              copied: L('Texto copiado: pegalo en la publicación.'),
+              downloaded: L('Video descargado. Subilo desde Instagram: el texto ya está copiado.'),
+              error: L('No se pudo compartir. Probá de nuevo.'),
+            }}
+            onTrack={track}
+          />
+        </div>
       )}
 
       {/* Materiales de la muestra, arriba a la derecha */}

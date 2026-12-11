@@ -1,0 +1,16 @@
+{
+  "name": "alcohn-video-render",
+  "private": true,
+  "type": "module",
+  "description": "Genera los videos 9:16 del sello de cada pedido (Chrome sin pantalla + ffmpeg) y los sube a Supabase.",
+  "scripts": {
+    "render": "node render.mjs",
+    "worker": "node worker.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "ffmpeg-static": "^5.2.0",
+    "puppeteer": "^23.10.0"
+  }
+}

@@ -94,6 +94,11 @@ export type OrderTracking = {
   /** Todavía no salió: se le puede sumar algo y que viaje en el mismo envío. */
   canAddItems: boolean;
   /**
+   * Video 9:16 del sello para que el cliente lo comparta en Instagram ("Nuestro sello de
+   * bronce ya está en camino"). Lo graba el generador al vectorizarse (tabla videos_pedido).
+   */
+  shareVideoUrl?: string | null;
+  /**
    * Se suma directo desde la página (con confirmación) en vez de por WhatsApp: pedidos de
    * Argentina de venta que no salieron, pagados o con la transferencia en revisión.
    * El ítem se suma al saldo del pedido.
@@ -141,7 +146,7 @@ export function orderShortId(id: string): string {
  * Solo se muestran archivos de nuestro propio Supabase (nunca una URL arbitraria) o de la
  * propia web (`/images/…`, para los pedidos de ejemplo).
  */
-function ownStorageUrl(url: unknown, bucket: 'vector' | 'foto'): string | null {
+function ownStorageUrl(url: unknown, bucket: 'vector' | 'foto' | 'videos-pedido'): string | null {
   if (typeof url !== 'string' || !url) return null;
   if (url.startsWith('/images/') && !url.includes('..')) return url;
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -664,7 +669,7 @@ export async function getOrderTracking(id: string): Promise<OrderTracking | null
   const useProfile = await orderUseProfile(supabase, rows, o.carrito_json, o.mockup_solicitud_id);
   const catalog = await getCotizadorCatalog().catch(() => null);
 
-  return buildOrderTracking({
+  const tracking = buildOrderTracking({
     orden: o,
     rows,
     clienteNombre: typeof cliente?.nombre === 'string' ? cliente.nombre : null,
@@ -672,4 +677,21 @@ export async function getOrderTracking(id: string): Promise<OrderTracking | null
     useProfile,
     cotizar: catalog ? (w, h) => cotizarRectangularMm(catalog, w, h)?.precio_transferencia_ars ?? null : null,
   });
+  return { ...tracking, shareVideoUrl: await shareVideoOf(supabase, id) };
+}
+
+/** Video para compartir, si ya se grabó. Sin la tabla (todavía no migrada) o con error: null. */
+async function shareVideoOf(supabase: ReturnType<typeof getSupabaseAdmin>, ordenId: string): Promise<string | null> {
+  try {
+    const { data, error } = await supabase
+      .from('videos_pedido')
+      .select('url_compartir')
+      .eq('orden_id', ordenId)
+      .eq('estado', 'listo')
+      .maybeSingle();
+    if (error || !data) return null;
+    return ownStorageUrl((data as { url_compartir?: unknown }).url_compartir, 'videos-pedido');
+  } catch {
+    return null;
+  }
 }

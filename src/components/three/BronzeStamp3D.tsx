@@ -155,9 +155,15 @@ const ENGRAVING = { top: 'Industria Argentina', bottom: 'ALC - 2026' };
  */
 const ENGRAVING_ROTATE_180 = true;
 
+/**
+ * Dorso de una tira (sello largo y bajo): el grabado va a los costados del agujero, en dos
+ * renglones por lado, en vez de arriba y abajo. `widthMm` es el ancho real del bloque.
+ */
+export type StripEngraving = { widthMm: number };
+
 /** Escribe el texto del grabado (silueta llena) centrado en el canvas (W = 40 mm de ancho). */
-function drawEngravingText(ctx: CanvasRenderingContext2D, W: number, H: number) {
-  const mm = W / 40;
+function drawEngravingText(ctx: CanvasRenderingContext2D, W: number, H: number, strip?: StripEngraving) {
+  const mm = strip ? W / strip.widthMm : W / 40;
   const holeR = (M6.major + M6.chamfer) * 10 * mm;
   const c = ctx as CanvasRenderingContext2D & { letterSpacing?: string };
   ctx.save();
@@ -168,6 +174,11 @@ function drawEngravingText(ctx: CanvasRenderingContext2D, W: number, H: number) 
   ctx.fillStyle = '#000';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  if (strip) {
+    drawStripEngraving(ctx, W, H, mm, holeR);
+    ctx.restore();
+    return;
+  }
   ctx.font = `600 ${Math.round(2.3 * mm)}px "Helvetica Neue", Arial, sans-serif`;
   c.letterSpacing = `${Math.round(0.25 * mm)}px`;
   ctx.fillText(ENGRAVING.top.toUpperCase(), W / 2, H / 2 - holeR - 3.2 * mm);
@@ -177,13 +188,39 @@ function drawEngravingText(ctx: CanvasRenderingContext2D, W: number, H: number) 
   ctx.restore();
 }
 
+/** Dos renglones a cada lado del agujero, achicados hasta que entren en el lugar libre. */
+function drawStripEngraving(ctx: CanvasRenderingContext2D, W: number, H: number, mm: number, holeR: number) {
+  const c = ctx as CanvasRenderingContext2D & { letterSpacing?: string };
+  const [topA, topB] = ENGRAVING.top.toUpperCase().split(' ');
+  const [botA, botB] = ENGRAVING.bottom.split(' - ');
+  const sides = [
+    { x: (W / 2 - holeR) / 2, lines: [topA, topB ?? ''] },
+    { x: W - (W / 2 - holeR) / 2, lines: [botA, botB ?? ''] },
+  ];
+  const room = W / 2 - holeR - 2.4 * mm; // ancho libre de cada lado, con 1,2 mm de aire a cada lado
+  const maxH = H / mm; // alto del bloque en mm
+  for (const side of sides) {
+    let size = Math.min(2.6, maxH * 0.2) * mm;
+    for (let i = 0; i < 12; i++) {
+      ctx.font = `600 ${Math.round(size)}px "Helvetica Neue", Arial, sans-serif`;
+      c.letterSpacing = `${Math.round(size * 0.1)}px`;
+      const wide = Math.max(...side.lines.map((l) => ctx.measureText(l).width));
+      if (wide <= room) break;
+      size *= 0.92;
+    }
+    const gap = size * 0.62;
+    ctx.fillText(side.lines[0], side.x, H / 2 - gap);
+    ctx.fillText(side.lines[1], side.x, H / 2 + gap);
+  }
+}
+
 /**
  * Grabado en V (fresa de 0,2 mm a 30° por lado): la profundidad crece desde el
  * borde de cada trazo hacia el centro, así las paredes quedan inclinadas y
  * agarran la luz. Se aproxima con la silueta desenfocada y recortada al trazo.
  * Pinta `fill` con opacidad = profundidad.
  */
-function drawEngraving(ctx: CanvasRenderingContext2D, W: number, H: number, fill: string) {
+function drawEngraving(ctx: CanvasRenderingContext2D, W: number, H: number, fill: string, strip?: StripEngraving) {
   // Lienzos auxiliares al tamaño real de la textura (con su escala), y se liberan al terminar.
   const s = textureScale;
   const pw = Math.max(1, Math.round(W * s));
@@ -194,7 +231,7 @@ function drawEngraving(ctx: CanvasRenderingContext2D, W: number, H: number, fill
   mask.height = ph;
   const m = mask.getContext('2d')!;
   m.setTransform(pw / W, 0, 0, ph / H, 0, 0);
-  drawEngravingText(m, W, H);
+  drawEngravingText(m, W, H, strip);
 
   const depth = document.createElement('canvas');
   depth.width = pw;
@@ -216,9 +253,9 @@ function drawEngraving(ctx: CanvasRenderingContext2D, W: number, H: number, fill
 }
 
 /** Mapas del dorso: el texto queda hundido en V, con el fondo del surco algo más mate y oscuro. */
-function backTextures(aspect: number) {
-  const bump = facingTexture(aspect, 61, (ctx, W, H) => drawEngraving(ctx, W, H, 'rgb(25,25,25)'));
-  const rough = facingTexture(aspect, 61, (ctx, W, H) => drawEngraving(ctx, W, H, 'rgb(200,200,200)'));
+function backTextures(aspect: number, strip?: StripEngraving) {
+  const bump = facingTexture(aspect, 61, (ctx, W, H) => drawEngraving(ctx, W, H, 'rgb(25,25,25)', strip));
+  const rough = facingTexture(aspect, 61, (ctx, W, H) => drawEngraving(ctx, W, H, 'rgb(200,200,200)', strip));
   const cw = 2048;
   const ch = Math.round(2048 / aspect);
   const color = canvasTexture(
@@ -227,7 +264,7 @@ function backTextures(aspect: number) {
     (ctx) => {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, cw, ch);
-      drawEngraving(ctx, cw, ch, 'rgb(150,132,104)');
+      drawEngraving(ctx, cw, ch, 'rgb(150,132,104)', strip);
     },
     1,
   );
@@ -460,6 +497,11 @@ export type StampDesign = {
   form?: StampForm;
   outline?: THREE.Vector2[] | null;
   diameter?: number;
+  /**
+   * Tira (sello largo y bajo): agujero M6 aunque el lado corto no llegue a 12 mm (alcanza con
+   * que entre con aire) y grabado a los costados del agujero. Apagado, como hasta ahora.
+   */
+  stripBack?: boolean;
 };
 
 /** Medidas del bloque (ancho × profundidad) para un diseño, o las del sello de Alcohn. */
@@ -472,6 +514,8 @@ export function stampBlockSize(design?: StampDesign | null) {
 
 /** El agujero M6 necesita lugar: en sellos muy finos (tiras de texto) no se dibuja. */
 const MIN_SIDE_FOR_HOLE = 1.2;
+/** Con `stripBack`: el agujero (Ø6,6 mm con el bisel) más 1,5 mm de bronce a cada lado. */
+const MIN_STRIP_SIDE_FOR_HOLE = (M6.major + M6.chamfer) * 2 + 0.3;
 
 export function Stamp({ design }: { design?: StampDesign | null } = {}) {
   if (design?.form === 'lacre') return <LacreHead design={design} />;
@@ -490,7 +534,8 @@ function PlateStamp({ design }: { design?: StampDesign | null }) {
     const baseDepth = bounds ? bounds.depth : logo.height + 2 * margin;
     const withHole = outline
       ? insideWithClearance(outline, new THREE.Vector2(0, 0), M6.major + M6.chamfer + 0.08)
-      : Math.min(blockWidth, baseDepth) >= MIN_SIDE_FOR_HOLE;
+      : Math.min(blockWidth, baseDepth) >= (design?.stripBack ? MIN_STRIP_SIDE_FOR_HOLE : MIN_SIDE_FOR_HOLE);
+    const strip = !outline && design?.stripBack && blockWidth / baseDepth > 1.6 ? { widthMm: blockWidth * 10 } : undefined;
 
     const relief = taperedExtrude(logo.shapes, RELIEF, FLANK_DEG, 0.05);
 
@@ -535,7 +580,7 @@ function PlateStamp({ design }: { design?: StampDesign | null }) {
     const floor = facingTexture(blockWidth / baseDepth, 23);
     floor.repeat.set(1 / blockWidth, 1 / baseDepth);
     floor.offset.set(0.5, 0.5);
-    const backTex = backTextures(blockWidth / baseDepth);
+    const backTex = backTextures(blockWidth / baseDepth, strip);
     for (const t of [backTex.bump, backTex.rough, backTex.color]) {
       t.repeat.set(1 / blockWidth, 1 / baseDepth);
       t.offset.set(0.5, 0.5);

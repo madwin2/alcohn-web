@@ -16,6 +16,8 @@ import { addBusinessDays, type ProductionEta } from './productionEta';
 import { buildOrderTracking, type OrdenRow, type OrderTracking, type SelloRow } from './orderTracking';
 
 export const EXAMPLE_VECTOR = '/images/pedido-ejemplo/sello-ejemplo.svg';
+/** Video para compartir del pedido de ejemplo (lo grabó video-render con el vector de ejemplo). */
+const EXAMPLE_SHARE_VIDEO = '/images/pedido-ejemplo/video-compartir.mp4';
 const LACRE_VECTOR = '/images/pedido-recomendados/sol-de-mayo.svg';
 const EXAMPLE_PHOTO = '/images/sello/sello-personalizado-logo.webp';
 
@@ -191,9 +193,9 @@ export function buildExampleCases(cotizar: Cotizar = null): ExampleCase[] {
     {
       slug: 'diseno-listo',
       name: 'Diseño vectorizado (fecha estimada)',
-      when: 'Todos los sellos vectorizados, sin programa todavía. Acá sale el WhatsApp con el link al 3D.',
+      when: 'Todos los sellos vectorizados, sin programa todavía. Acá sale el WhatsApp con el video y el link al 3D.',
       variant: 'pagina',
-      tracking: make(5, {}, [VECTORIZADO], 'estimado'),
+      tracking: { ...make(5, {}, [VECTORIZADO], 'estimado'), shareVideoUrl: EXAMPLE_SHARE_VIDEO },
     },
     {
       slug: 'programado',

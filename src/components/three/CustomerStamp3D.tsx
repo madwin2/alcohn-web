@@ -27,31 +27,42 @@ export type CustomerStamp3DProps = {
 };
 
 /**
+ * Arma el diseño del sello del cliente para `BronzeStamp3D`: su vector en bronce, espejado
+ * como en la pieza real. `stripBack` dibuja agujero y grabado también en tiras (ver StampDesign).
+ */
+export function buildCustomerStampDesign(
+  svg: string,
+  longSideMm: number | null | undefined,
+  form: StampForm = 'placa',
+  { stripBack = false }: { stripBack?: boolean } = {},
+): StampDesign | null {
+  const mm = longSideMm && longSideMm > 3 ? longSideMm : form === 'lacre' ? FALLBACK_LACRE_MM : FALLBACK_LONG_SIDE_MM;
+  const longSide = mm * MM;
+
+  if (form === 'lacre') {
+    // La cara del cabezal gira al revés que la placa: Y hacia arriba.
+    const logo = createSvgShapes(svg, { longSide, yUp: true, mirror: true });
+    if (!logo) return null;
+    const { diameter, scale } = lacreLayout(logo);
+    const fitted = scale < 1 ? createSvgShapes(svg, { longSide: longSide * scale, yUp: true, mirror: true }) : logo;
+    return fitted ? { logo: fitted, margin: 0, form, diameter } : null;
+  }
+
+  const logo = createSvgShapes(svg, { longSide, yUp: false, mirror: true });
+  if (!logo) return null;
+  if (form === 'contorno') {
+    const outline = contourOutline(logo);
+    if (outline) return { logo, margin: MARGIN_MM * MM, form, outline };
+  }
+  return { logo, margin: MARGIN_MM * MM, stripBack };
+}
+
+/**
  * El sello del cliente en 3D: su vector en bronce, espejado como en la pieza real
  * (la cara del sello lleva el diseño al revés para que la marca salga al derecho).
  */
 export default function CustomerStamp3D({ svg, longSideMm, form = 'placa', className, onUnusable }: CustomerStamp3DProps) {
-  const design = useMemo<StampDesign | null>(() => {
-    const mm = longSideMm && longSideMm > 3 ? longSideMm : form === 'lacre' ? FALLBACK_LACRE_MM : FALLBACK_LONG_SIDE_MM;
-    const longSide = mm * MM;
-
-    if (form === 'lacre') {
-      // La cara del cabezal gira al revés que la placa: Y hacia arriba.
-      const logo = createSvgShapes(svg, { longSide, yUp: true, mirror: true });
-      if (!logo) return null;
-      const { diameter, scale } = lacreLayout(logo);
-      const fitted = scale < 1 ? createSvgShapes(svg, { longSide: longSide * scale, yUp: true, mirror: true }) : logo;
-      return fitted ? { logo: fitted, margin: 0, form, diameter } : null;
-    }
-
-    const logo = createSvgShapes(svg, { longSide, yUp: false, mirror: true });
-    if (!logo) return null;
-    if (form === 'contorno') {
-      const outline = contourOutline(logo);
-      if (outline) return { logo, margin: MARGIN_MM * MM, form, outline };
-    }
-    return { logo, margin: MARGIN_MM * MM };
-  }, [svg, longSideMm, form]);
+  const design = useMemo(() => buildCustomerStampDesign(svg, longSideMm, form), [svg, longSideMm, form]);
 
   useEffect(() => {
     if (!design) onUnusable?.();
