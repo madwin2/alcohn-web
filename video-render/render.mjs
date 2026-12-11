@@ -83,12 +83,16 @@ function startEncoder(outFile, fps) {
   };
 }
 
-async function renderVariant(browser, { base, ordenId, selloId, marca, variant, outFile }) {
+/**
+ * Graba A y B en una sola pasada: por cada cuadro el 3D se dibuja una vez y se captura con el
+ * texto de cada versión (cambiar de versión no vuelve a dibujar el 3D).
+ */
+async function renderBoth(browser, { base, ordenId, selloId, marca, outDir }) {
   const page = await browser.newPage();
   try {
     await page.setViewport({ width: 360, height: 640, deviceScaleFactor: 3 });
     const url = new URL(`/render/video-pedido/${ordenId}`, base);
-    url.searchParams.set('v', variant);
+    url.searchParams.set('v', VARIANTS[0]);
     url.searchParams.set('prueba', '1');
     if (selloId) url.searchParams.set('sello', selloId);
     if (marca !== undefined && marca !== null) url.searchParams.set('marca', marca);
@@ -103,17 +107,24 @@ async function renderVariant(browser, { base, ordenId, selloId, marca, variant, 
 
     const stage = await page.$('#reel-stage');
     const clip = await stage.boundingBox();
-    const enc = startEncoder(outFile, info.fps);
+    const out = {};
+    const encoders = {};
+    for (const v of VARIANTS) {
+      out[v] = path.join(outDir, `${v}.mp4`);
+      encoders[v] = startEncoder(out[v], info.fps);
+    }
     const t0 = Date.now();
     for (let n = 0; n < info.frames; n += 1) {
-      await page.evaluate((f) => window.__reel.setFrame(f), n);
-      const jpg = await page.screenshot({ type: 'jpeg', quality: 95, clip, captureBeyondViewport: false });
-      await enc.write(jpg);
-      if (n % 60 === 0) log(`${variant}: cuadro ${n}/${info.frames}`);
+      for (const v of VARIANTS) {
+        await page.evaluate((f, variant) => window.__reel.setFrame(f, variant), n, v);
+        const jpg = await page.screenshot({ type: 'jpeg', quality: 95, clip, captureBeyondViewport: false });
+        await encoders[v].write(jpg);
+      }
+      if (n % 30 === 0) log(`cuadro ${n}/${info.frames} (${Math.round((Date.now() - t0) / 1000)} s)`);
     }
-    await enc.end();
-    log(`${variant}: listo en ${Math.round((Date.now() - t0) / 1000)} s → ${outFile}`);
-    return outFile;
+    for (const v of VARIANTS) await encoders[v].end();
+    log(`listo en ${Math.round((Date.now() - t0) / 1000)} s → ${outDir}`);
+    return out;
   } finally {
     await page.close().catch(() => {});
   }
@@ -124,18 +135,7 @@ export async function renderOrderVideos({ base, ordenId, selloId = null, marca =
   await mkdir(outDir, { recursive: true });
   const browser = await puppeteer.launch({ headless: true, args: CHROME_ARGS });
   try {
-    const out = {};
-    for (const variant of VARIANTS) {
-      out[variant] = await renderVariant(browser, {
-        base,
-        ordenId,
-        selloId,
-        marca,
-        variant,
-        outFile: path.join(outDir, `${variant}.mp4`),
-      });
-    }
-    return out;
+    return await renderBoth(browser, { base, ordenId, selloId, marca, outDir });
   } finally {
     await browser.close().catch(() => {});
   }

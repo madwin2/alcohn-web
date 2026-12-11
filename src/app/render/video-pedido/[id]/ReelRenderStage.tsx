@@ -13,8 +13,11 @@ type ReelApi = {
   durationS: number;
   width: number;
   height: number;
-  /** Deja la escena en el cuadro `n` y resuelve cuando ya está dibujado. */
-  setFrame: (n: number) => Promise<void>;
+  /**
+   * Deja la escena en el cuadro `n` (y, si se pasa, con el texto de esa versión) y resuelve
+   * cuando ya está dibujado. Cambiar solo la versión no vuelve a dibujar el 3D.
+   */
+  setFrame: (n: number, variant?: ReelVariant) => Promise<void>;
 };
 
 declare global {
@@ -44,6 +47,8 @@ export default function ReelRenderStage({
 }) {
   const [svg, setSvg] = useState<string | null>(null);
   const [frame, setFrameState] = useState(0);
+  const [shownVariant, setShownVariant] = useState<ReelVariant>(variant);
+  const current = useRef({ frame: 0, variant });
   const [sceneReady, setSceneReady] = useState(false);
   const pending = useRef<(() => void) | null>(null);
 
@@ -64,7 +69,7 @@ export default function ReelRenderStage({
     const done = pending.current;
     pending.current = null;
     nextPaint().then(done);
-  }, [frame]);
+  }, [frame, shownVariant]);
 
   useEffect(() => {
     const api: ReelApi = {
@@ -75,17 +80,18 @@ export default function ReelRenderStage({
       durationS: REEL_DURATION_S,
       width: REEL_WIDTH,
       height: REEL_HEIGHT,
-      setFrame: (n: number) =>
+      setFrame: (n: number, v?: ReelVariant) =>
         new Promise<void>((resolve) => {
+          const next = { frame: n, variant: v ?? current.current.variant };
+          if (next.frame === current.current.frame && next.variant === current.current.variant) {
+            // Nada cambia: no hay render nuevo, igual se espera un cuadro de pantalla.
+            nextPaint().then(resolve);
+            return;
+          }
+          current.current = next;
           pending.current = resolve;
-          setFrameState((prev) => {
-            if (prev === n) {
-              // Mismo cuadro: no hay render nuevo, igual se espera un cuadro de pantalla.
-              pending.current = null;
-              nextPaint().then(resolve);
-            }
-            return n;
-          });
+          setFrameState(next.frame);
+          setShownVariant(next.variant);
         }),
     };
     window.__reel = api;
@@ -106,7 +112,7 @@ export default function ReelRenderStage({
     <div id="reel-stage" style={{ position: 'fixed', left: 0, top: 0, zIndex: 2147483647, width: REEL_WIDTH, height: REEL_HEIGHT }}>
       {svg && (
         <ReelVideo
-          variant={variant}
+          variant={shownVariant}
           svg={svg}
           svgUrl={svgUrl}
           longSideMm={longSideMm}

@@ -1,18 +1,19 @@
 // pm2 en Hetzner: `pm2 start ecosystem.config.cjs && pm2 save`.
-// Las claves NO van acá: SUPABASE_SERVICE_ROLE_KEY en /opt/alcohn-video-render/.env (ver README).
+// Las claves NO van acá: SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY en .env (ver README).
 module.exports = {
   apps: [
     {
       name: 'alcohn-video-render',
-      script: 'worker.mjs',
-      interpreter: 'node',
-      node_args: '--env-file=.env',
+      // Dentro de su propio grupo de CPU con peso bajo (el bot tiene 100): el servidor tiene 2
+      // núcleos y Chrome se sube solo la prioridad del proceso gráfico, así que `nice` no alcanza.
+      // Si el bot está quieto, el generador usa toda la CPU; si el bot trabaja, el bot primero.
+      script: '/usr/bin/systemd-run',
+      args: ['--scope', '--quiet', '-p', 'CPUWeight=20', '-p', 'MemoryMax=1800M', '/usr/bin/node', '--env-file=.env', 'worker.mjs'],
+      interpreter: 'none',
       exec_mode: 'fork',
       instances: 1,
       autorestart: true,
       watch: false,
-      // Chrome con WebGL por software usa bastante memoria mientras graba.
-      max_memory_restart: '1500M',
       kill_timeout: 600000, // deja terminar el pedido en curso
       env: {
         NODE_ENV: 'production',

@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useRef, type MutableRefObject } from 'react';
+import { Suspense, memo, useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows } from '@react-three/drei';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
@@ -15,6 +15,16 @@ import { floatOffset, spinAngle } from './reelTimeline';
 const TILT = 0.95;
 const FLOOR_Y = -2.75;
 const BG = '#0e0c0a';
+
+/**
+ * Calidad del 3D. Al grabar en el servidor (WebGL por software, 2 núcleos) cada píxel cuesta:
+ * el 3D se dibuja a resolución ×2 (la página se captura a ×3, así el texto sale nítido) y con
+ * menos suavizado y oclusión. En vivo, la de la página del pedido.
+ */
+const QUALITY = {
+  live: { dpr: [1, 2] as [number, number], msaa: 4, ao: 'high' as const, shadowRes: 1024, shadowMap: 2048 },
+  render: { dpr: 2, msaa: 2, ao: 'medium' as const, shadowRes: 512, shadowMap: 1024 },
+};
 
 /** Mueve el sello según `t` (s). En modo grabación (`demand`) pide un cuadro cada vez que cambia. */
 function Driver({ timeRef, frameKey, children }: { timeRef: MutableRefObject<number>; frameKey: number; children: React.ReactNode }) {
@@ -56,18 +66,19 @@ export type ReelStamp3DProps = {
   onReady?: () => void;
 };
 
-export default function ReelStamp3D({ svg, longSideMm, form = 'placa', timeRef, frameKey = 0, mode, onReady }: ReelStamp3DProps) {
+function ReelStamp3D({ svg, longSideMm, form = 'placa', timeRef, frameKey = 0, mode, onReady }: ReelStamp3DProps) {
   const design = useMemo(() => buildCustomerStampDesign(svg, longSideMm, form, { stripBack: true }), [svg, longSideMm, form]);
   const block = stampBlockSize(design);
   const fit = block ? BASE_WIDTH / Math.max(block.width, block.depth) : 1;
   const centerY = (RELIEF - BLOCK_THICKNESS) / 2;
+  const q = QUALITY[mode];
 
   return (
     <div style={{ width: '100%', height: '100%', background: BG }}>
       <Canvas
         frameloop={mode === 'render' ? 'demand' : 'always'}
         shadows="soft"
-        dpr={mode === 'render' ? 3 : [1, 2]}
+        dpr={q.dpr}
         camera={{ position: [0, 1.3, 14.5], fov: 28 }}
         onCreated={({ camera }) => camera.lookAt(0, -0.25, 0)}
         gl={{
@@ -80,7 +91,7 @@ export default function ReelStamp3D({ svg, longSideMm, form = 'placa', timeRef, 
         }}
       >
         <Suspense fallback={null}>
-          <Studio lighting="hdri-08" background="dark" />
+          <Studio lighting="hdri-08" background="dark" shadowMapSize={q.shadowMap} />
           <Driver timeRef={timeRef} frameKey={frameKey}>
             <group rotation={[TILT, 0, 0]} scale={fit}>
               <group position={[0, -centerY, 0]}>
@@ -98,11 +109,11 @@ export default function ReelStamp3D({ svg, longSideMm, form = 'placa', timeRef, 
             scale={9}
             blur={2.4}
             far={4}
-            resolution={1024}
+            resolution={q.shadowRes}
             color="#000"
           />
-          <EffectComposer multisampling={4} enableNormalPass={false}>
-            <N8AO aoRadius={0.3} intensity={2.2} distanceFalloff={0.5} quality="high" />
+          <EffectComposer multisampling={q.msaa} enableNormalPass={false}>
+            <N8AO aoRadius={0.3} intensity={2.2} distanceFalloff={0.5} quality={q.ao} />
             <Bloom mipmapBlur luminanceThreshold={0.92} luminanceSmoothing={0.2} intensity={0.35} />
             <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
             <Vignette offset={0.3} darkness={0.6} />
@@ -113,3 +124,9 @@ export default function ReelStamp3D({ svg, longSideMm, form = 'placa', timeRef, 
     </div>
   );
 }
+
+/**
+ * Memo: al grabar, el texto cambia entre la versión A y la B sobre el mismo cuadro sin que el
+ * 3D se vuelva a dibujar (sus props no cambian).
+ */
+export default memo(ReelStamp3D);
