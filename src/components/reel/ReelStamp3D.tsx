@@ -16,7 +16,7 @@ const TILT = 0.95;
 const FLOOR_Y = -2.75;
 const BG = '#0e0c0a';
 /** Profundidad máxima del bloque (unidades de escena) para no tapar el título ni los logos. */
-const MAX_DEPTH = 1.8;
+const MAX_DEPTH = 2.7;
 
 /**
  * Calidad del 3D. Al grabar en el servidor (WebGL por software, 2 núcleos) cada píxel cuesta:
