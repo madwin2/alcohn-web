@@ -98,7 +98,9 @@ async function renderBoth(browser, { base, ordenId, selloId, marca, outDir }) {
     if (marca !== undefined && marca !== null) url.searchParams.set('marca', marca);
 
     page.on('pageerror', (e) => log('error en la página:', e.message));
-    const res = await page.goto(url.toString(), { waitUntil: 'networkidle0', timeout: 120_000 });
+    // Solo el HTML: después se espera a que la escena avise que está lista. Esperar a que la red
+    // quede quieta (networkidle) cortaba a los 120 s en producción por pedidos que no terminan.
+    const res = await page.goto(url.toString(), { waitUntil: 'domcontentloaded', timeout: 120_000 });
     if (!res || !res.ok()) throw new Error(`La página de render respondió ${res ? res.status() : 'sin respuesta'} (${url})`);
 
     await page.waitForFunction(() => window.__reel && (window.__reel.ready || window.__reel.error), { timeout: 180_000, polling: 250 });
