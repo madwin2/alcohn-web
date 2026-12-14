@@ -490,8 +490,14 @@ export default function ProcessStory({ designHref, designLabel, casesHref }: Pro
       for (const el of introCorners) {
         const r = el.getBoundingClientRect();
         if (el.dataset.introCorner === 'tl') Object.assign(el.style, { left: `${x}px`, top: `${top}px` });
-        // Abajo a la derecha sube un módulo: ahí está el botón de WhatsApp.
-        else Object.assign(el.style, { left: `${g.right.x + g.right.w - r.width}px`, top: `${bottom - cell - r.height}px` });
+        // Abajo a la derecha sube un módulo: ahí está el botón de WhatsApp. Anclado por la derecha:
+        // si la fuente carga después y el ancho cambia, no se sale de la pantalla.
+        else
+          Object.assign(el.style, {
+            left: 'auto',
+            right: `${width - (g.right.x + g.right.w)}px`,
+            top: `${bottom - cell - r.height}px`,
+          });
       }
     };
 
@@ -1460,9 +1466,13 @@ export default function ProcessStory({ designHref, designLabel, casesHref }: Pro
               De tu logo a una pieza de bronce macizo en relieve: lo dibujamos, lo medimos y lo mecanizamos en
               CNC. Así lo hacemos.
             </p>
-            <p data-intro-corner="br" className="process-intro__corner process-intro__hint">
-              <span className="process-scroll-hint" aria-hidden="true" />
+            <p data-intro-corner="br" className="process-intro__corner scroll-cue-pill">
+              <span className="scroll-cue-pill__mouse" aria-hidden="true" />
               Scrolleá para ver el proceso
+              <span className="scroll-cue-pill__chevrons" aria-hidden="true">
+                <span />
+                <span />
+              </span>
             </p>
           </div>
 
@@ -1590,9 +1600,12 @@ export default function ProcessStory({ designHref, designLabel, casesHref }: Pro
                 <p className="process-copy">
                   De tu logo a una pieza de bronce macizo en relieve: lo dibujamos, lo medimos y lo mecanizamos en CNC.
                 </p>
-                <p className="mt-4 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-white/55">
-                  <span className="process-scroll-hint" aria-hidden="true" />
-                  Scrolleá para ver el proceso
+                <p className="scroll-cue-pill mt-4">
+                  Deslizá para ver el proceso
+                  <span className="scroll-cue-pill__chevrons" aria-hidden="true">
+                    <span />
+                    <span />
+                  </span>
                 </p>
               </StepCard>
 

@@ -1028,6 +1028,139 @@ main,
   }
 }
 
+/* Invitación a scrollear (hero y proceso). Lleva su propio fondo oscuro: detrás pasa la foto,
+   la hoja de papel o el mat, y tiene que leerse igual sobre cualquiera. Toda la píldora sube y
+   baja, y las flechas caen una detrás de otra. */
+.scroll-cue-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  padding: 0.55rem 1.1rem 0.55rem 0.95rem;
+  border: 1px solid rgba(240, 196, 142, 0.7);
+  border-radius: 999px;
+  background: rgba(17, 16, 14, 0.9);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  font-family: var(--font-mono), ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: #fff;
+  animation: scroll-cue-bob 2s ease-in-out infinite;
+}
+.scroll-cue-pill__mouse {
+  position: relative;
+  flex: none;
+  width: 18px;
+  height: 28px;
+  border: 2px solid #fff;
+  border-radius: 10px;
+}
+.scroll-cue-pill__mouse::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 5px;
+  width: 3px;
+  height: 7px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: #f0c48e;
+  animation: scroll-cue-wheel 1.4s ease-in-out infinite;
+}
+.scroll-cue-pill__chevrons {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -6px;
+}
+.scroll-cue-pill__chevrons > span {
+  width: 9px;
+  height: 9px;
+  margin-top: -3px;
+  border-right: 2.5px solid #f0c48e;
+  border-bottom: 2.5px solid #f0c48e;
+  transform: rotate(45deg);
+  animation: scroll-cue-chevron 1.4s ease-in-out infinite;
+}
+.scroll-cue-pill__chevrons > span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+@keyframes scroll-cue-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(5px); }
+}
+@keyframes scroll-cue-wheel {
+  0% { transform: translateY(0); opacity: 1; }
+  70% { transform: translateY(9px); opacity: 0; }
+  100% { transform: translateY(0); opacity: 0; }
+}
+@keyframes scroll-cue-chevron {
+  0% { opacity: 0.15; }
+  40% { opacity: 1; }
+  100% { opacity: 0.15; }
+}
+
+/* Hero: botón (lleva debajo del hero) que se va al empezar a scrollear. */
+.hero-scroll-cue {
+  cursor: pointer;
+  transition: opacity 0.35s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+.hero-scroll-cue:hover {
+  border-color: #f0c48e;
+  background: #11100e;
+}
+.hero-scroll-cue[data-hidden='true'] {
+  opacity: 0;
+  pointer-events: none;
+}
+/* Desktop: a la altura de los dos botones del hero (su fila termina a 3.5rem del borde; el hero
+   puede pasarse unos px del alto de la pantalla, así que pegado al borde quedaba cortado). Nunca más
+   a la izquierda que 820px, para no pisar los botones en pantallas angostas. El centrado va con
+   margin (no con transform) porque la píldora usa transform para su animación. */
+.hero-scroll-cue--desktop {
+  position: absolute;
+  left: max(55%, 820px);
+  bottom: 3.5rem;
+  z-index: 20;
+  translate: -50% 0;
+}
+/* Celular: sin píldora. Abajo ya asoma la sección siguiente, así que alcanza con una marca liviana:
+   la palabra chica y las flechas que caen, centradas, sin competir con el botón. */
+.hero-scroll-cue--mobile {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 1rem;
+  padding: 0.25rem 1rem;
+  font-family: var(--font-mono), ui-monospace, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+}
+.hero-scroll-cue--mobile .scroll-cue-pill__chevrons {
+  margin-top: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-cue-pill,
+  .scroll-cue-pill__mouse::after,
+  .scroll-cue-pill__chevrons > span {
+    animation: none;
+  }
+}
+
+
 .hero-bottom-bridge {
   position: absolute;
   inset-inline: 0;
@@ -2122,36 +2255,10 @@ main,
     repeating-linear-gradient(90deg, #1d1c1a 0 112px, #0b0a09 112px 122px, #262421 122px 124px),
     #171614;
 }
-.process-scroll-hint {
-  position: relative;
-  width: 14px;
-  height: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 8px;
-}
-.process-scroll-hint::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 4px;
-  width: 2px;
-  height: 5px;
-  margin-left: -1px;
-  background: #f0c48e;
-  animation: process-scroll-hint 1.6s ease-in-out infinite;
-}
-@keyframes process-scroll-hint {
-  0% { transform: translateY(0); opacity: 1; }
-  70% { transform: translateY(8px); opacity: 0; }
-  100% { transform: translateY(0); opacity: 0; }
-}
 @media (prefers-reduced-motion: reduce) {
   .process-card,
   .process-chip {
     transition: none;
-  }
-  .process-scroll-hint::after {
-    animation: none;
   }
 }
 /* Desktop, con el mat a la vista: las cajas se ven impresas en el mat (las pinta su canvas, con
@@ -2563,16 +2670,11 @@ main,
   color: rgba(17, 16, 14, 0.5);
   white-space: nowrap;
 }
-.process-intro__hint {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-.process-intro__hint .process-scroll-hint {
-  border-color: rgba(17, 16, 14, 0.5);
-}
-.process-intro__hint .process-scroll-hint::after {
-  background: #8a5a2b;
+/* La píldora de scroll va en una esquina, pero no hereda el gris chico de las esquinas. */
+.process-intro__corner.scroll-cue-pill {
+  font-size: 12px;
+  line-height: 1;
+  color: #fff;
 }
 @media (min-width: 1024px) {
   .process-card[data-step='intro'] {

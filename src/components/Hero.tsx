@@ -48,6 +48,25 @@ export default function Hero({
   const sectionRef = useRef<HTMLElement>(null);
   const { market } = useMarket();
   const [guidesOn, setGuidesOn] = useState(false);
+  // La invitación a scrollear se va apenas la persona empieza a bajar.
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 40);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
+  }, []);
+
+  // Lleva justo debajo del hero, descontando la barra fija de arriba.
+  const scrollPastHero = () => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const header = document.querySelector('header');
+    const headerH = header ? header.getBoundingClientRect().bottom : 0;
+    const top = section.getBoundingClientRect().bottom + window.scrollY - Math.max(0, headerH);
+    window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  };
 
   // Guías de la retícula: tecla G (o ?grid en la URL), igual que en Proceso.
   useEffect(() => {
@@ -232,7 +251,36 @@ export default function Hero({
         <div data-hero-reveal className="mt-2 md:col-span-4 md:col-start-1 md:row-start-1 md:mt-0 md:self-start">
           <GoogleReviewsBadge tone="dark" />
         </div>
+
+        {/* Celular: invitación a seguir bajando, al final de la columna (debajo queda el fundido a papel). */}
+        <button
+          type="button"
+          onClick={scrollPastHero}
+          data-hidden={scrolled ? 'true' : 'false'}
+          className="hero-scroll-cue hero-scroll-cue--mobile md:hidden"
+        >
+          Deslizá
+          <span className="scroll-cue-pill__chevrons" aria-hidden="true">
+            <span />
+            <span />
+          </span>
+        </button>
       </div>
+
+      {/* Desktop: abajo al centro, entre el título (izquierda) y WhatsApp (derecha). */}
+      <button
+        type="button"
+        onClick={scrollPastHero}
+        data-hidden={scrolled ? 'true' : 'false'}
+        className="scroll-cue-pill hero-scroll-cue hero-scroll-cue--desktop max-md:hidden"
+      >
+        <span className="scroll-cue-pill__mouse" aria-hidden="true" />
+        Scrolleá<span className="hidden xl:inline"> para ver más</span>
+        <span className="scroll-cue-pill__chevrons" aria-hidden="true">
+          <span />
+          <span />
+        </span>
+      </button>
     </section>
   );
 }
