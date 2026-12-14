@@ -116,7 +116,7 @@ export default function ReelVideo({
       {/* Sello 3D, con los bordes fundidos al fondo */}
       <div
         className="absolute left-0 right-0"
-        style={{ top: 114, height: 470, maskImage: 'linear-gradient(to bottom, transparent 0, #000 12%, #000 72%, transparent 88%)' }}
+        style={{ top: 128, height: 470, maskImage: 'linear-gradient(to bottom, transparent 0, #000 12%, #000 72%, transparent 88%)' }}
       >
         <ReelStamp3D svg={svg} longSideMm={longSideMm} form={form} timeRef={timeRef} frameKey={frameKey} mode={mode} onReady={onReady} />
       </div>
@@ -148,7 +148,7 @@ export default function ReelVideo({
         </div>
 
         {/* Logos en colaboración */}
-        <In t={time} delay={TEXT_DELAYS.logos} className="absolute left-0 right-0 flex items-center justify-center gap-4" style={{ top: 455 }}>
+        <In t={time} delay={TEXT_DELAYS.logos} className="absolute left-0 right-0 flex items-center justify-center gap-4" style={{ top: 478 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={svgUrl} alt="" className="h-[22px] w-auto max-w-[140px] object-contain" style={{ filter: 'invert(1)' }} />
           <span className="text-lg font-light text-white/60">×</span>
@@ -157,7 +157,7 @@ export default function ReelVideo({
         </In>
 
         {/* Abajo, por encima de la zona que tapa Instagram */}
-        <In t={time} delay={TEXT_DELAYS.bottom} className="absolute left-0 right-0 text-center" style={{ top: 490 }}>
+        <In t={time} delay={TEXT_DELAYS.bottom} className="absolute left-0 right-0 text-center" style={{ top: 510 }}>
           <div className="text-[13px] font-medium text-white/85">Mecanizado en bronce</div>
           <div className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.18em] text-white/50">Hecho en Argentina · alcohnsellos.com</div>
         </In>

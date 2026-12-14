@@ -6,7 +6,7 @@ import { ContactShadows } from '@react-three/drei';
 import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
-import { BASE_WIDTH, BLOCK_THICKNESS, RELIEF, Stamp, Studio, stampBlockSize } from '@/components/three/BronzeStamp3D';
+import { BLOCK_THICKNESS, RELIEF, Stamp, Studio, stampBlockSize } from '@/components/three/BronzeStamp3D';
 import { buildCustomerStampDesign } from '@/components/three/CustomerStamp3D';
 import type { StampForm } from '@/components/three/stampForms';
 import { floatOffset, spinAngle } from './reelTimeline';
@@ -16,7 +16,9 @@ const TILT = 0.95;
 const FLOOR_Y = -2.75;
 const BG = '#0e0c0a';
 /** Profundidad máxima del bloque (unidades de escena) para no tapar el título ni los logos. */
-const MAX_DEPTH = 2.7;
+const MAX_DEPTH = 3.8;
+/** Ancho máximo del bloque: los sellos anchos ocupan casi todo el ancho del video. */
+const MAX_WIDTH = 5;
 
 /**
  * Calidad del 3D. Al grabar en el servidor (WebGL por software, 2 núcleos) cada píxel cuesta:
@@ -73,7 +75,7 @@ function ReelStamp3D({ svg, longSideMm, form = 'placa', timeRef, frameKey = 0, m
   const block = stampBlockSize(design);
   // Entra en el hueco entre el título y los logos: tope por ancho y también por profundidad (lo que
   // se ve de alto, inclinado hacia cámara). El giro es sobre el eje vertical: el alto no cambia.
-  const fit = block ? Math.min(BASE_WIDTH / block.width, MAX_DEPTH / block.depth) : 1;
+  const fit = block ? Math.min(MAX_WIDTH / block.width, MAX_DEPTH / block.depth) : 1;
   const centerY = (RELIEF - BLOCK_THICKNESS) / 2;
   const q = QUALITY[mode];
 
