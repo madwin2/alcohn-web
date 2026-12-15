@@ -27,6 +27,11 @@
  * `notas_web` (`envio_gratis`, `envio_bonificado`). El envío nunca está en el valor de los
  * sellos (con tarjeta se pagó aparte; con transferencia se cobra fuera del saldo), así que
  * descontarlo acá baja el total del pedido exactamente eso.
+ *
+ * WhatsApp: con el pedido pago, al sumar se le manda al cliente el `pedido_actualizado` de la
+ * app (lista todo el pedido, lo nuevo incluido) para que quede confirmado y, si lo sumó sin
+ * querer, lo vea. Con la transferencia en revisión no: el `pedido_registrado` que sale al
+ * validar el pago ya lista todo el carrito con lo sumado.
  */
 
 import { NextResponse } from 'next/server';
@@ -41,6 +46,7 @@ import { isValidStampSizeMm } from '@/lib/cotizador/stampSizeLimits';
 import { versionRange } from '@/lib/orders/stampOffers';
 import { getStampUseCaseBySlug, wizardStampProcess } from '@/data/stampUseCases';
 import type { CartItem } from '@/lib/cart';
+import { notifyClientItemAdded } from '@/lib/orders/notifyClientItemAdded';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -409,6 +415,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     `Pedido #${tracking.shortId}: el cliente sumó ${resumen} ($${line.price.toLocaleString('es-AR')}) desde la web`,
     { sello_id: (inserted as { id: string }).id, precio: line.price, tipo: body.tipo }
   );
+  // Que le llegue por WhatsApp lo que sumó (si fue sin querer, lo ve y avisa).
+  await notifyClientItemAdded(supabase, params.id);
 
   const updated = await getOrderTracking(params.id);
   return NextResponse.json(

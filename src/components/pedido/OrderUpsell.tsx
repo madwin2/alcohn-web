@@ -579,6 +579,11 @@ export default function OrderUpsell({
                 <p className="mt-2 text-[14px] leading-relaxed text-neutral-600">
                   {confirm.item.title} ya está en tu pedido #{tracking.shortId}. Te llega todo junto, en el mismo envío.
                 </p>
+                {!tracking.addsToCart && (
+                  <p className="mt-2 text-[13px] leading-relaxed text-neutral-500">
+                    Te mandamos el pedido actualizado por WhatsApp. Si lo sumaste sin querer, respondé ese mensaje y lo sacamos.
+                  </p>
+                )}
                 <button
                   type="button"
                   onClick={() => setConfirm(null)}
