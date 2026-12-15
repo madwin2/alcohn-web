@@ -17,7 +17,7 @@ cuadro por cuadro (`window.__reel.setFrame(n)`) y ffmpeg arma el MP4.
    graba los dos MP4 y los sube al bucket `videos-pedido`.
 3. `video_pedido_listo(...)` guarda las URLs y manda el aviso con el video
    (`webhook-bot` → bot → plantilla `diseno_vectorizado_video`).
-4. Si falla 3 veces, o pasan 45 min sin video, el aviso sale sin video (plantilla de siempre).
+4. Si falla 3 veces, o pasan 75 min sin video, el aviso sale sin video (plantilla de siempre).
 
 SQL: `App-Alcohn-Final/migration_whatsapp_diseno_vectorizado_video.sql` (trae el orden para activarlo).
 Apagar los videos sin tocar nada más: `UPDATE videos_pedido_config SET activo = false;`

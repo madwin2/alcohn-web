@@ -103,6 +103,21 @@ export const faqs: FAQ[] = [
       'Podés escribirnos por WhatsApp y te hacemos la muestra o correcciones de la muestra que necesites.',
   },
   {
+    question: '¿Qué garantía tienen los sellos?',
+    answer:
+      'Garantía de por vida. Si tu sello tiene un problema de fabricación, grabado o material, lo rehacemos y te lo enviamos sin costo, sin límite de tiempo. Si se dañó por un golpe o mal uso, lo rehacemos igual y solo pagás el envío. Lo que más nos importa es que puedas usar tu sello en tu trabajo, no solo vendértelo.',
+  },
+  {
+    question: '¿Qué pasa si el correo pierde mi sello?',
+    answer:
+      'Lo fabricamos de nuevo y te lo enviamos sin costo. El reclamo con el correo lo hacemos nosotros, así no tenés que esperar a que se resuelva. Nos hacemos cargo aunque la pérdida no haya sido culpa nuestra.',
+  },
+  {
+    question: '¿Y si me equivoqué en el diseño o perdí el sello?',
+    answer:
+      'Escribinos igual. No es un defecto de fabricación, pero no te dejamos solo: buscamos la forma de ayudarte a tener tu sello de nuevo. Para nosotros cada cliente es una relación a largo plazo, no una venta.',
+  },
+  {
     question: '¿Sirve para marcar cuchillos o fundas?',
     answer:
       'Sí. En cuchillería suele usarse sobre cuero, madera o packaging vinculado al producto. Si necesitás marcar metal directamente, el sello de bronce no es lo recomendado.',
@@ -140,6 +155,12 @@ export function getFaqs(market: MarketCode): FAQ[] {
       'Puedes contactarnos por WhatsApp y te hacemos la muestra o correcciones de la muestra que necesites.',
     '¿Sirve para marcar cuchillos o fundas?':
       'Sí. En cuchillería suele usarse sobre cuero, madera o packaging vinculado al producto. Si necesitás marcar metal directamente, el sello de bronce no es lo recomendado.',
+    '¿Qué garantía tienen los sellos?':
+      'Garantía de por vida. Si tu sello tiene un problema de fabricación, grabado o material, lo rehacemos y te lo enviamos por DHL sin costo, sin límite de tiempo. Si se dañó por un golpe o mal uso, lo rehacemos igual y solo pagas el envío. Lo que más nos importa es que puedas usar tu sello en tu trabajo, no solo vendértelo.',
+    '¿Qué pasa si el correo pierde mi sello?':
+      'Si DHL pierde tu paquete, fabricamos el sello de nuevo y te lo enviamos sin costo. El reclamo con DHL lo hacemos nosotros, así no tienes que esperar a que se resuelva. Nos hacemos cargo aunque la pérdida no haya sido culpa nuestra.',
+    '¿Y si me equivoqué en el diseño o perdí el sello?':
+      'Escríbenos igual. No es un defecto de fabricación, pero no te dejamos solo: buscamos la forma de ayudarte a tener tu sello de nuevo. Para nosotros cada cliente es una relación a largo plazo, no una venta.',
     '¿No tengo logo, ustedes me lo diseñan?':
       'Podemos armarte un diseño sencillo acorde a tus necesidades. Te enviaríamos muestra y presupuesto del diseño. Para eso puedes contactarnos por WhatsApp y te asesoramos.',
   };

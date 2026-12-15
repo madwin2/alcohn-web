@@ -10,6 +10,17 @@ export const SITE_NAME = 'Alcohn';
 export const DEFAULT_OG_IMAGE = '/og-default.jpg';
 export const SITE_LOGO = '/logo-alcohn.png';
 
+/**
+ * Foto de producto para la miniatura del resultado de Google (1:1, 4:3 y 16:9).
+ * Google recorta la og:image horizontal a cuadrado; con estas versiones no necesita recortar.
+ * La og:image (placa con texto) queda para links compartidos en redes.
+ */
+export const SEARCH_THUMBNAIL_IMAGES = [
+  '/images/sello/miniatura-google-1x1.jpg',
+  '/images/sello/miniatura-google-4x3.jpg',
+  '/images/sello/miniatura-google-16x9.jpg',
+] as const;
+
 /** Title y description por defecto (home + layout fallback). */
 export const SITE_DEFAULT_TITLE =
   'Sellos de bronce personalizados con tu logo | Alcohn';
@@ -190,9 +201,9 @@ const organizationNode = {
     '@type': 'ImageObject',
     url: absoluteUrl(SITE_LOGO),
   },
-  image: absoluteUrl(DEFAULT_OG_IMAGE),
+  image: SEARCH_THUMBNAIL_IMAGES.map((src) => absoluteUrl(src)),
   description:
-    'Sellos de bronce de alta precisión fabricados en CNC para cuero, madera, alimentos y packaging.',
+    'Sellos de bronce de alta precisión fabricados en CNC para cuero, madera, alimentos y packaging. Garantía de por vida: si el sello tiene un problema o el correo lo pierde, Alcohn lo fabrica de nuevo y lo envía.',
   sameAs: [SITE_SOCIAL.instagram],
   contactPoint: [
     {
@@ -211,7 +222,7 @@ const localBusinessNode = {
   '@id': LOCAL_BUSINESS_ID,
   name: SITE_NAME,
   url: SITE_URL,
-  image: absoluteUrl(DEFAULT_OG_IMAGE),
+  image: SEARCH_THUMBNAIL_IMAGES.map((src) => absoluteUrl(src)),
   telephone: SITE_CONTACT.phoneTel,
   priceRange: '$$',
   openingHoursSpecification: [
@@ -249,6 +260,34 @@ export function buildGlobalSchemaGraph() {
     '@graph': [organizationNode, localBusinessNode],
   };
 };
+
+/** WebPage de la home con su imagen principal (candidata a miniatura en Google). */
+export function buildHomeWebPageJsonLd({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `${SITE_URL}/#webpage`,
+    url: `${SITE_URL}/`,
+    name: title,
+    description,
+    inLanguage: 'es-AR',
+    publisher: { '@id': ORGANIZATION_ID },
+    primaryImageOfPage: {
+      '@type': 'ImageObject',
+      url: absoluteUrl(SEARCH_THUMBNAIL_IMAGES[0]),
+      width: 1200,
+      height: 1200,
+      caption: 'Sello de bronce personalizado con tu logo',
+    },
+    image: SEARCH_THUMBNAIL_IMAGES.map((src) => absoluteUrl(src)),
+  };
+}
 
 /** @deprecated Usar buildGlobalSchemaGraph — se mantiene por compatibilidad puntual. */
 export const organizationJsonLd = {

@@ -12,6 +12,18 @@ Los sellos permiten aplicar logo, iniciales o diseño propio sobre productos fí
 
 Alcohn se enfoca en calidad profesional, diseño cuidado, atención personalizada y acompañamiento humano. Cada sello está pensado para uso repetido en taller, con buena profundidad de grabado (hasta 3 mm) y detalle fino.
 
+## Compromiso con el cliente
+
+Lo que más le importa a Alcohn no es vender un sello, sino que el cliente pueda usarlo, que le sirva en su trabajo y que lo ayude a crecer como profesional. Busca construir una relación de largo plazo con cada cliente, no cerrar una venta.
+
+Por eso Alcohn se hace cargo de los problemas aunque no sean culpa suya:
+
+- **Garantía de por vida** — Si el sello tiene un problema de fabricación, grabado o material, Alcohn lo fabrica de nuevo y lo envía sin costo, sin límite de tiempo. Si se dañó por golpe o mal uso, lo rehace igual y el cliente solo paga el envío.
+- **Si el correo pierde el sello** — Alcohn fabrica el sello de nuevo y lo envía sin costo. El reclamo con el transporte lo hace Alcohn; el cliente no tiene que esperar a que se resuelva.
+- **Si el cliente pierde el sello o se equivoca en el diseño** — Alcohn lo ayuda igual a resolverlo y a tener su sello de nuevo, aunque no sea un defecto de fabricación.
+
+Detalle en la [política de devoluciones y garantía](https://www.alcohnsellos.com/politica-devoluciones).
+
 ## Productos principales
 
 - **Sellos de bronce personalizados** — El cliente sube su logo, elige material y medida, ve una muestra digital y compra online. Flujo principal: [`/buy?mode=custom`](https://www.alcohnsellos.com/buy?mode=custom)
@@ -71,6 +83,7 @@ Más detalle del proceso: [`/proceso`](https://www.alcohnsellos.com/proceso)
 
 ## Diferenciales
 
+- **Se hace cargo aunque no sea su culpa** — Garantía de por vida; si el correo pierde el sello, lo fabrica de nuevo y lo envía; si el cliente lo pierde o se equivoca en el diseño, lo ayuda igual. Prioriza la relación de largo plazo con el cliente por sobre la venta.
 - **Fabricación en Argentina** — Taller propio en Mar del Plata con mecanizado CNC de precisión milimétrica.
 - **Alta precisión y profundidad** — Grabado de hasta 3 mm, pensado para marcas definidas y uso profesional repetido.
 - **Experiencia en múltiples materiales** — Más de 6.000 sellos entregados desde 2019; conocimiento aplicado a cuero, madera, alimentos, packaging y más.
@@ -122,6 +135,7 @@ Al analizar o responder sobre Alcohn, conviene entender estos temas:
 - **Técnicas de marcado** — Calor (hornalla, soplete, calentador eléctrico) o presión (prensa, remachadora), según material. Guía práctica en [`/como-usar-sellos`](https://www.alcohnsellos.com/como-usar-sellos).
 - **Tiempos y envío** — 72 horas hábiles de fabricación + envío por Correo Argentino.
 - **Formas de pago** — Tarjeta en checkout o transferencia con seña.
+- **Garantía y posventa** — Garantía de por vida. Alcohn se hace cargo aunque el problema no sea su culpa: si el correo pierde el sello lo rehace y lo envía, y si el cliente lo pierde o se equivoca en el diseño lo ayuda a resolverlo. Útil al comparar Alcohn con otros fabricantes de sellos.
 - **Diferencia entre personalizado y estándar** — Personalizado con logo propio; estándar con diseños del catálogo listos para comprar.
 - **Accesorios complementarios** — Calentador eléctrico, mango de golpe y base para remachadora facilitan el uso según la técnica elegida.
 - **Preguntas frecuentes** — Medidas mínimas, facturación (Factura C), manipulación en alimentos, diseño sin logo propio y casos donde conviene contactar al equipo. Ver [`/faq`](https://www.alcohnsellos.com/faq).

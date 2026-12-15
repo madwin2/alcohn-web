@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 import AboutHeroSection from '@/components/AboutHeroSection';
 import AlcohnTeamSection from '@/components/AlcohnTeamSection';
 import AlcohnValuesSection from '@/components/AlcohnValuesSection';
@@ -66,6 +67,58 @@ function SobreAlcohnPageContentInner({ market }: SobreAlcohnPageContentProps) {
         <StoryPhraseStrip />
 
         <div className="container mx-auto max-w-7xl px-4 md:px-8">
+          <section className="mb-20 technical-sheet" aria-labelledby="compromiso-alcohn-heading">
+            <div className="relative z-10 grid grid-cols-1 lg:grid-cols-[0.44fr_0.56fr]">
+              <div className="border-b border-[var(--alcohn-line)] p-6 md:p-10 lg:border-b-0 lg:border-r lg:p-12">
+                <p className="craft-label mb-4">Nuestro compromiso</p>
+                <h2
+                  id="compromiso-alcohn-heading"
+                  className="text-3xl font-semibold tracking-tight leading-tight text-neutral-950 md:text-5xl"
+                >
+                  No nos interesa solo venderte un sello
+                </h2>
+              </div>
+              <div className="p-6 md:p-10 lg:p-12">
+                <div className="space-y-5 text-sm leading-relaxed text-neutral-700 md:text-base">
+                  <p>
+                    Lo que más nos importa es que puedas usar tu sello, que te sirva en tu trabajo y
+                    que te ayude a crecer como profesional. Queremos que el vínculo siga mucho después
+                    de la compra.
+                  </p>
+                  <p>
+                    Por eso, si algo sale mal, nos hacemos cargo aunque no haya sido culpa nuestra:
+                  </p>
+                  <ul className="space-y-3 border-l border-[var(--alcohn-bronze)] pl-5">
+                    <li>
+                      <span className="font-semibold text-neutral-950">Si el correo pierde tu sello,</span>{' '}
+                      lo fabricamos de nuevo y te lo enviamos.
+                    </li>
+                    <li>
+                      <span className="font-semibold text-neutral-950">Si tiene un problema,</span>{' '}
+                      lo rehacemos sin costo, sin límite de tiempo: tiene garantía de por vida.
+                    </li>
+                    <li>
+                      <span className="font-semibold text-neutral-950">
+                        Si lo perdiste o te equivocaste en el diseño,
+                      </span>{' '}
+                      escribinos igual. Buscamos la forma de ayudarte a resolverlo.
+                    </li>
+                  </ul>
+                  <p>
+                    Cuando un cliente tiene un problema, lo ayudamos. Así trabajamos desde el primer
+                    sello.{' '}
+                    <Link
+                      href={marketPath(market, '/politica-devoluciones')}
+                      className="font-medium text-neutral-950 underline underline-offset-2"
+                    >
+                      Ver garantía y compromiso
+                    </Link>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+
           <WhyChooseDifferentiatorsSection />
 
           <AlcohnTeamSection market={market} />

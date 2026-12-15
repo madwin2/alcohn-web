@@ -41,6 +41,14 @@ export function getInternationalShippingPolicySections(countryName: string): Leg
 export function getInternationalReturnsPolicySections(): LegalSection[] {
   return [
     {
+      title: 'Nuestro compromiso',
+      paragraphs: [
+        'Lo que más nos importa no es venderte un sello: es que puedas usarlo, que te sirva en tu trabajo y que te ayude a crecer como profesional. Por eso, si algo sale mal, nos hacemos cargo aunque no haya sido culpa nuestra.',
+        'Si DHL pierde tu sello, lo fabricamos de nuevo y te lo enviamos. Si lo perdiste tú o te equivocaste en el diseño, escríbenos igual: buscamos la forma de ayudarte a resolverlo.',
+        'Preferimos construir una relación de largo plazo con cada cliente antes que cerrar una venta. Todo lo que sigue en esta página parte de esa idea.',
+      ],
+    },
+    {
       title: 'Productos personalizados',
       paragraphs: [
         'Los sellos personalizados se fabrican a pedido con el logo, medida o configuración elegida por el comprador. Por ese motivo no admiten devolución por arrepentimiento una vez aprobada la muestra o iniciada la fabricación.',
@@ -52,14 +60,16 @@ export function getInternationalReturnsPolicySections(): LegalSection[] {
         'Todos nuestros sellos tienen garantía de por vida: si tu sello tiene un problema, lo rehacemos y te lo enviamos por DHL sin costo.',
         'Problemas del sello (fabricación, grabado, falla del material o medida distinta a la aprobada): lo rehacemos y lo enviamos sin costo, sin límite de tiempo.',
         'Golpes, caídas o mal uso: lo rehacemos igual; solo pagas el envío.',
+        'Si perdiste el sello o te equivocaste en el diseño aprobado: escríbenos. No es un defecto, pero tampoco te dejamos solo; buscamos la forma de ayudarte a tener tu sello de nuevo.',
         'Cambios de diseño (por ejemplo, si te rechazaron el registro de la marca o hubo un error en un texto o número): escríbenos. Evaluamos cada caso para ayudarte a resolverlo.',
         'Para usar la garantía, escríbenos con fotos del sello y tu número de pedido.',
       ],
     },
     {
-      title: 'Envíos dañados',
+      title: 'Envíos perdidos o dañados',
       paragraphs: [
-        'Si el paquete llega dañado, escríbenos dentro de las 72 horas de recibido con fotos del embalaje y la constancia de DHL.',
+        'Si DHL pierde tu paquete, fabricamos el sello de nuevo y te lo enviamos sin costo. El reclamo con DHL lo hacemos nosotros: tú no tienes que esperar a que se resuelva.',
+        'Si el paquete llega dañado, escríbenos con fotos del embalaje y la constancia de DHL, idealmente dentro de las 72 horas de recibido. Te reponemos lo que haga falta.',
       ],
     },
   ];

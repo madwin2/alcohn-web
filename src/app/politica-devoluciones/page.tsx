@@ -5,11 +5,19 @@ import { createPageMetadata, SITE_CONTACT } from '@/lib/seo';
 export const metadata: Metadata = createPageMetadata({
   title: 'Política de devoluciones y cambios | Alcohn',
   description:
-    'Garantía de por vida, devoluciones y cambios para sellos de bronce personalizados y estándar fabricados por Alcohn en Argentina.',
+    'Garantía de por vida y compromiso Alcohn: si el correo pierde tu sello o tiene un problema, lo fabricamos de nuevo y te lo enviamos. Devoluciones y cambios.',
   path: '/politica-devoluciones',
 });
 
 const sections: Array<{ title: string; paragraphs: string[] }> = [
+  {
+    title: 'Nuestro compromiso',
+    paragraphs: [
+      'Lo que más nos importa no es venderte un sello: es que puedas usarlo, que te sirva en tu trabajo y que te ayude a crecer como profesional. Por eso, si algo sale mal, nos hacemos cargo aunque no haya sido culpa nuestra.',
+      'Si el correo pierde tu sello, lo fabricamos de nuevo y te lo enviamos. Si lo perdiste vos o te equivocaste en el diseño, escribinos igual: buscamos la forma de ayudarte a resolverlo.',
+      'Preferimos construir una relación de largo plazo con cada cliente antes que cerrar una venta. Todo lo que sigue en esta página parte de esa idea.',
+    ],
+  },
   {
     title: 'Alcance',
     paragraphs: [
@@ -30,15 +38,16 @@ const sections: Array<{ title: string; paragraphs: string[] }> = [
       'Todos nuestros sellos tienen garantía de por vida: si tu sello tiene un problema, lo rehacemos y te lo enviamos sin costo.',
       'Problemas del sello (fabricación, grabado, falla del material o medida distinta a la aprobada): lo rehacemos y lo enviamos sin costo, sin límite de tiempo.',
       'Golpes, caídas o mal uso: lo rehacemos igual; solo pagás el envío.',
+      'Si perdiste el sello o te equivocaste en el diseño aprobado: escribinos. No es un defecto, pero tampoco te dejamos solo; buscamos la forma de ayudarte a tener tu sello de nuevo.',
       'Cambios de diseño (por ejemplo, si te rechazaron el registro de la marca o hubo un error en un texto o número): escribinos. Evaluamos cada caso para ayudarte a resolverlo.',
       'Para usar la garantía, escribinos con fotos del sello y tu número de pedido.',
     ],
   },
   {
-    title: 'Envíos dañados o incompletos',
+    title: 'Envíos perdidos, dañados o incompletos',
     paragraphs: [
-      'Si el paquete llega dañado o faltan piezas del kit (mango, varilla, cabezal, etc.), escribinos dentro de las 72 horas de recibido, con fotos del embalaje exterior e interior.',
-      'Gestionamos el reclamo con el transporte cuando aplica y te indicamos el reenvío o la solución acordada.',
+      'Si el correo pierde tu paquete, fabricamos el sello de nuevo y te lo enviamos sin costo. El reclamo con el transporte lo hacemos nosotros: vos no tenés que esperar a que se resuelva.',
+      'Si el paquete llega dañado o faltan piezas del kit (mango, varilla, cabezal, etc.), escribinos con fotos del embalaje exterior e interior, idealmente dentro de las 72 horas de recibido. Te reponemos lo que haga falta.',
     ],
   },
   {
@@ -63,7 +72,7 @@ const sections: Array<{ title: string; paragraphs: string[] }> = [
   {
     title: 'Actualizaciones',
     paragraphs: [
-      'Podemos actualizar esta política. La versión vigente es la publicada en esta URL. Última actualización: junio de 2026.',
+      'Podemos actualizar esta política. La versión vigente es la publicada en esta URL. Última actualización: diciembre de 2026.',
     ],
   },
 ];
