@@ -74,9 +74,9 @@ export const stampUseCases: StampUseCase[] = [
     oficio: 'Carpintería',
     material: 'Madera',
     title: 'Sellos para madera personalizados',
-    seoTitle: 'Sello de bronce para madera personalizado | Carpintería CNC | Alcohn',
+    seoTitle: 'Sello para quemar madera con tu logo | Bronce a fuego | Alcohn',
     seoDescription:
-      'Sello de bronce CNC para tablas, cajas y muebles. Mirá tu sello antes de pagar. Listo en 72 hs hábiles. Marcá madera con tu logo. Fabricación en Argentina, envío a todo el país.',
+      'Sello de bronce para quemar madera con tu logo: se calienta a fuego y marca tablas, cajas y muebles. Mirá tu sello antes de pagar. Listo en 72 hs hábiles. Envío a todo el país.',
     description:
       'Marcá tablas, cajas, muebles y piezas de carpintería con un sello de bronce personalizado.',
     intro:
@@ -88,7 +88,7 @@ export const stampUseCases: StampUseCase[] = [
     productAlt: 'Producto de madera marcado con sello personalizado',
     searchIntent: 'Sello de Bronce',
     productSummary:
-      'Sello de bronce macizo, mecanizado en CNC con tu logo. Se calienta a fuego directo y deja en la madera una marca oscura, nítida e imborrable. Para tablas, cajas, muebles y piezas de carpintería.',
+      'Sello de bronce macizo, mecanizado en CNC con tu logo. Se calienta a fuego directo y quema en la madera una marca oscura, nítida e imborrable. Para tablas, cajas, muebles y piezas de carpintería.',
     applications: ['Tablas de asado', 'Cajas de madera', 'Mangos de cuchillo', 'Muebles', 'Objetos torneados'],
     recommendedSizes: [
       { label: 'Piezas chicas', size: '25x25mm a 35x35mm', copy: 'Para mangos, etiquetas pequeñas y objetos con poca superficie plana.' },
@@ -103,6 +103,11 @@ export const stampUseCases: StampUseCase[] = [
     ],
     proofPoints: ['Marca repetible en series chicas', 'Marca a fuego imborrable', 'Ayuda a vender piezas como producto de marca'],
     faqs: [
+      {
+        question: '¿Cómo se quema la madera con el sello?',
+        answer:
+          'Se calienta el sello a fuego directo, entre 5 y 15 minutos según su tamaño y la dureza de la madera, y se apoya de 1 a 2 segundos sobre la superficie. Queda una marca oscura e imborrable.',
+      },
       {
         question: '¿Sirve para maderas duras?',
         answer:
@@ -128,10 +133,10 @@ export const stampUseCases: StampUseCase[] = [
     slug: 'para-cuero',
     oficio: 'Marroquinería',
     material: 'Cuero y PU',
-    title: 'Sellos de bronce para cuero y PU',
-    seoTitle: 'Sello de bronce para cuero | Marroquinería profesional | Alcohn Argentina',
+    title: 'Sellos personalizados para cuero y PU',
+    seoTitle: 'Sellos para cuero personalizados de bronce | Alcohn',
     seoDescription:
-      'Sello personalizado para cuero y PU. Mirá tu sello antes de pagar. Listo en 72 hs hábiles. Marroquinería, billeteras y materas con marca CNC. Envío a todo Argentina.',
+      'Sellos personalizados de bronce para cuero y PU, con tu logo. Mirá tu sello antes de pagar. Listo en 72 hs hábiles. Para billeteras, carteras, materas y etiquetas. Envío a todo Argentina.',
     description:
       'Convertí billeteras, carteras, vainas, materas y etiquetas de cuero en piezas con marca propia.',
     intro:
@@ -143,7 +148,7 @@ export const stampUseCases: StampUseCase[] = [
     productAlt: 'Producto de cuero marcado con sello personalizado',
     searchIntent: 'Sello para cuero',
     productSummary:
-      'Sello de bronce macizo, mecanizado en CNC con tu logo. Se usa en frío con remachadora o caliente a fuego directo, y deja en el cuero y el PU una marca precisa en bajorrelieve. Para billeteras, carteras, vainas, materas y etiquetas.',
+      'Sello de bronce macizo, personalizado con tu logo y mecanizado en CNC. Se usa en frío con remachadora o caliente a fuego directo, y deja en el cuero y el PU una marca precisa en bajorrelieve. Para billeteras, carteras, vainas, materas y etiquetas.',
     applications: ['Billeteras', 'Carteras', 'Vainas de cuchillo', 'Materas', 'Etiquetas', 'Accesorios de cuero'],
     recommendedSizes: [
       { label: 'Etiquetas y billeteras', size: '20x20mm a 35x35mm', copy: 'Ideal para piezas chicas o marcas discretas.' },
@@ -424,10 +429,10 @@ export const stampUseCases: StampUseCase[] = [
     slug: 'para-pan',
     oficio: 'Gastronomía',
     material: 'Pan',
-    title: 'Sellos de bronce para pan y alimentos',
-    seoTitle: 'Sello para pan y hamburguesa personalizado | Bronce CNC | Alcohn',
+    title: 'Sellos para pan de hamburguesa y alimentos',
+    seoTitle: 'Sello para pan de hamburguesa con tu logo | Bronce | Alcohn',
     seoDescription:
-      'Sello de bronce para pan, hamburguesas y gastronomía. Mirá tu sello antes de pagar. Listo en 72 hs hábiles. Marcá masas con tu logo. Fabricación CNC, envío nacional.',
+      'Sello de bronce para marcar pan de hamburguesa con tu logo: se calienta a fuego y deja una marca oscura. Mirá tu sello antes de pagar. Listo en 72 hs hábiles. Envío a todo el país.',
     description:
       'Marcá panes, tapas y productos gastronómicos para que tu marca aparezca en la experiencia de consumo.',
     intro:
@@ -439,8 +444,8 @@ export const stampUseCases: StampUseCase[] = [
     productAlt: 'Pan marcado con sello personalizado',
     searchIntent: 'Sello para pan',
     productSummary:
-      'Sello de bronce macizo, mecanizado en CNC con tu logo y corte de contorno. Se calienta a fuego directo y deja en el pan una marca oscura y legible. Para panes, tapas y productos gastronómicos.',
-    applications: ['Panes', 'Hamburguesas', 'Tapas', 'Masas', 'Eventos gastronómicos'],
+      'Sello de bronce macizo, mecanizado en CNC con tu logo y corte de contorno. Se calienta a fuego directo y deja una marca oscura y legible. Para pan de hamburguesa, tapas y productos gastronómicos.',
+    applications: ['Pan de hamburguesa', 'Panes', 'Tapas', 'Masas', 'Eventos gastronómicos'],
     recommendedSizes: [
       { label: 'Producto chico', size: '25x25mm a 35x35mm', copy: 'Para panes chicos, tapas o piezas individuales.' },
       { label: 'Pan de burger', size: '40x40mm a 55x55mm', copy: 'Buena presencia sobre superficie curva.' },
@@ -456,6 +461,11 @@ export const stampUseCases: StampUseCase[] = [
     ],
     proofPoints: ['Mejora el recuerdo de marca', 'Muy útil para hamburgueserías y eventos', 'Aporta diferenciación sin cambiar receta'],
     faqs: [
+      {
+        question: '¿Cómo se marca el pan de hamburguesa?',
+        answer:
+          'Se calienta el sello a fuego directo, entre 5 y 7 minutos, y se apoya sobre la tapa acompañando la curvatura del pan con la mano. Para pan de burger recomendamos entre 40x40 y 55x55 mm, con un diseño sencillo.',
+      },
       {
         question: '¿Se puede hacer un logo complejo para panes?',
         answer:
