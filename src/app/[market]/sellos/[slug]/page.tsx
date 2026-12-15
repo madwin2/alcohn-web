@@ -38,6 +38,7 @@ import type { MarketCode } from '@/lib/markets/types';
 import { getStampDepthSpec } from '@/data/stampDepth';
 import GuaranteeNote from '@/components/GuaranteeNote';
 import {
+  localUseCaseDescription,
   localUseCaseHeading,
   localUseCaseProductName,
   localUseCaseSeoDescription,
@@ -144,8 +145,8 @@ function InternationalStampUseCasePageContent({ params }: PageParams) {
         <StampUseCasePageIntro
           label={useCase.searchIntent}
           title={localUseCaseHeading(useCase, market)}
-          description={useCase.description}
-          mobileDescription={useCase.intro}
+          description={localUseCaseDescription(useCase.description, market)}
+          mobileDescription={localUseCaseDescription(useCase.intro, market)}
           primaryCta={{
             label: 'Diseñar mi sello',
             href: buyHref,

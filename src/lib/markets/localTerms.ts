@@ -18,7 +18,18 @@ function usesCuno(market: MarketCode): boolean {
 /** Título SEO de la landing de uso (antes de `marketSeoTitle`). */
 export function localUseCaseSeoTitle(useCase: StampUseCase, market: MarketCode): string {
   if (!usesCuno(market)) return useCase.seoTitle;
-  return `Cuño de bronce para ${materialLabel(useCase.material)} (sello personalizado) | Envío DHL a Chile | Alcohn`;
+  // Corto (~55–60 caracteres) para que Google no lo corte; "sello" queda en la descripción y el texto.
+  return `Cuño de bronce para ${materialLabel(useCase.material)} | Envío DHL a Chile | Alcohn`;
+}
+
+/**
+ * Texto visible bajo el H1. En Chile se busca también "timbre" (La Timbrería, timbre.cl,
+ * "timbre para cuero"): se nombra una vez, en una frase natural.
+ */
+export function localUseCaseDescription(text: string, market: MarketCode): string {
+  if (!usesCuno(market)) return text;
+  const base = text.trim().replace(/\.?$/, '.');
+  return `${base} En Chile también se le dice cuño o timbre de bronce.`;
 }
 
 /** Descripción SEO de la landing de uso (antes de `marketSeoDescription`). */
@@ -27,7 +38,7 @@ export function localUseCaseSeoDescription(useCase: StampUseCase, market: Market
   if (!usesCuno(market)) return base;
   const firstStop = base.indexOf('. ');
   const rest = firstStop === -1 ? '' : ` ${base.slice(firstStop + 2)}`;
-  return `Cuño (sello) de bronce para ${materialLabel(useCase.material)}.${rest}`;
+  return `Cuño o timbre (sello) de bronce para ${materialLabel(useCase.material)}, personalizado con tu logo.${rest}`;
 }
 
 /** Título visible (H1) de la landing de uso. */
