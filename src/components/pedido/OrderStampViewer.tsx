@@ -7,6 +7,18 @@ import { trackEvent } from '@/lib/analytics/client';
 import { localizeText } from '@/lib/markets/localizeText';
 import ShareReelButton from './ShareReelButton';
 import type { MarketCode } from '@/lib/markets/types';
+import type { KitAccessory } from '@/components/three/KitPieces';
+
+/** Nombre de cada accesorio en "Qué incluye". */
+const ACCESSORY_LABEL: Record<KitAccessory, string> = {
+  SOLDADOR: 'calentador eléctrico',
+  MANGO_GOLPE: 'mango metálico de golpe',
+  BASE_REMACHADORA: 'base de aluminio para remachadora',
+};
+
+function joinY(list: string[]): string {
+  return list.length <= 1 ? list.join('') : `${list.slice(0, -1).join(', ')} y ${list[list.length - 1]}`;
+}
 
 function ViewerSkeleton({ label }: { label: string }) {
   return (
@@ -93,7 +105,7 @@ function MockupView({
   );
 }
 
-type View = '3d' | 'marca' | 'foto';
+export type View = '3d' | 'incluye' | 'marca' | 'foto';
 
 /** Nombre de archivo para el vector: "alcohn-<diseño>". */
 function slugFile(title: string) {
@@ -162,12 +174,18 @@ export function OrderStampViewer({
   orderId,
   market,
   shareVideoUrl = null,
+  request = null,
+  accessories = [],
 }: {
   stamp: ViewerStamp;
   orderId: string;
   market: MarketCode;
   /** Video 9:16 del sello para compartir en Instagram (si ya se grabó). */
   shareVideoUrl?: string | null;
+  /** Pedido de vista desde afuera (p. ej. "Verlo armado" en Qué incluye); `n` cambia en cada pedido. */
+  request?: { view: View; n: number } | null;
+  /** Accesorios del pedido: aparecen en "Qué incluye", junto al sello. */
+  accessories?: KitAccessory[];
 }) {
   const L = (s: string) => localizeText(s, market);
   const [view, setView] = useState<View>(stamp.photoUrl ? 'foto' : '3d');
@@ -180,6 +198,10 @@ export function OrderStampViewer({
     setView(stamp.photoUrl ? 'foto' : '3d');
     setMaterial(stamp.mockupMaterial);
   }, [stamp.id, stamp.photoUrl, stamp.mockupMaterial]);
+
+  useEffect(() => {
+    if (request) setView(request.view);
+  }, [request]);
 
   useEffect(() => {
     let cancelled = false;
@@ -212,11 +234,16 @@ export function OrderStampViewer({
   };
 
   // Sin 3D (dispositivo viejo), se muestra directo cómo marca.
-  const effectiveView: View = view === '3d' && failed ? 'marca' : view;
+  // El armado (varilla, mango y prisionero) es para las placas; el cabezal de lacre va con su propio mango.
+  const canAssemble = stamp.mockupMaterial !== 'lacre';
+  const effectiveView: View =
+    (view === '3d' || view === 'incluye') && failed ? 'marca' : view === 'incluye' && !canAssemble ? '3d' : view;
+  const is3d = effectiveView === '3d' || effectiveView === 'incluye';
 
   const tabs: { id: View; label: string }[] = [
     ...(stamp.photoUrl ? [{ id: 'foto' as const, label: L('Foto real') }] : []),
     ...(!failed ? [{ id: '3d' as const, label: L('Tu sello en 3D') }] : []),
+    ...(!failed && canAssemble ? [{ id: 'incluye' as const, label: L('Qué incluye') }] : []),
     { id: 'marca', label: L('Cómo marca') },
   ];
   const materials = Array.from(new Set<MockupMaterial>([stamp.mockupMaterial, 'cuero', 'madera']));
@@ -224,13 +251,19 @@ export function OrderStampViewer({
   const caption =
     effectiveView === '3d'
       ? L('Es el mismo archivo que sigue la fresa. La cara del sello lleva tu diseño espejado: así, al marcar, queda al derecho.')
-      : effectiveView === 'marca'
+      : effectiveView === 'incluye'
+        ? L(
+            `Incluye: tu sello de bronce con mango de madera, varilla de acero inoxidable M6 y prisionero para remachadora${
+              accessories.length ? `; ${joinY(accessories.map((a) => ACCESSORY_LABEL[a]))}` : ''
+            }. A escala real.`
+          )
+        : effectiveView === 'marca'
         ? L('Muestra de cómo queda la marca. El tono final depende del material, el calor y la presión.')
         : L('Tu sello terminado, recién salido de la máquina.');
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-black">
-      <div className="absolute inset-0" onPointerDown={() => effectiveView === '3d' && track('girar')}>
+      <div className="absolute inset-0" onPointerDown={() => is3d && track('girar')}>
         {effectiveView === 'foto' && stamp.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- foto de nuestro storage, tamaño variable
           <img
@@ -238,9 +271,10 @@ export function OrderStampViewer({
             alt={L(`Foto del sello ${stamp.title} terminado`)}
             className="h-full w-full object-cover"
           />
-        ) : effectiveView === '3d' ? (
+        ) : is3d ? (
           svg ? (
             <CustomerStamp3D
+              kit={effectiveView === 'incluye' ? accessories : null}
               svg={svg}
               longSideMm={stamp.longSideMm}
               form={stamp.mockupMaterial === 'pan' ? 'contorno' : stamp.mockupMaterial === 'lacre' ? 'lacre' : 'placa'}
@@ -313,7 +347,7 @@ export function OrderStampViewer({
 
       {/* Vistas y aclaración, abajo */}
       <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/50 to-transparent px-3 pb-3 pt-16 md:px-5 md:pb-5">
-        {effectiveView === '3d' && svg && (
+        {is3d && svg && (
           <p className="pointer-events-none mb-3 text-center text-[11px] uppercase tracking-[0.18em] text-neutral-400">
             {L('Arrastrá para girarlo')}
           </p>
@@ -341,26 +375,40 @@ export function StampViewerTeaser({
   market,
   mode = 'pendiente',
   canAdd = false,
+  accessories = [],
 }: {
   market: MarketCode;
   mode?: 'pendiente' | 'sin_diseno';
   /** Todavía se le puede sumar algo al pedido. */
   canAdd?: boolean;
+  /** Pedido sin sello: sus accesorios en 3D, a escala real. */
+  accessories?: KitAccessory[];
 }) {
   const L = (s: string) => localizeText(s, market);
+  const ownKit = mode === 'sin_diseno' && accessories.length > 0;
   return (
     <div className="relative h-full w-full overflow-hidden bg-black">
       <div className="absolute inset-0">
-        <BronzeStamp3D background="dark" lighting="hdri-08" pointerScope="element" />
+        <BronzeStamp3D
+          background="dark"
+          lighting="hdri-08"
+          pointerScope="element"
+          kit={ownKit ? accessories : null}
+          kitWithoutStamp={ownKit}
+        />
       </div>
       <span className="pointer-events-none absolute left-3 top-3 border border-white/20 bg-black/50 px-2.5 py-1 text-[11px] uppercase tracking-[0.16em] text-neutral-300 md:left-5 md:top-5">
-        {L('Ejemplo con nuestro logo')}
+        {ownKit ? L('Tu pedido en 3D') : L('Ejemplo con nuestro logo')}
       </span>
       <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/60 to-transparent px-4 pb-4 pt-20 md:px-6 md:pb-6">
         <p className="max-w-xl text-[14px] leading-relaxed text-neutral-200">
           {mode === 'sin_diseno' ? (
             <>
-              <strong className="font-semibold text-white">{L('Así es un sello de bronce Alcohn.')}</strong>{' '}
+              <strong className="font-semibold text-white">
+                {ownKit
+                  ? L(`Incluye: ${joinY(accessories.map((a) => ACCESSORY_LABEL[a]))}.`)
+                  : L('Así es un sello de bronce Alcohn.')}
+              </strong>{' '}
               {canAdd
                 ? L('Si querés uno con tu logo, lo podés sumar a este pedido y viaja en el mismo envío.')
                 : L('Mecanizado en bronce macizo, con tu logo, para marcar cuero, madera y más.')}

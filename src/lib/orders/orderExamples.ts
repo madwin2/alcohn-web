@@ -198,6 +198,30 @@ export function buildExampleCases(cotizar: Cotizar = null): ExampleCase[] {
       tracking: { ...make(5, {}, [VECTORIZADO], 'estimado'), shareVideoUrl: EXAMPLE_SHARE_VIDEO },
     },
     {
+      slug: 'con-accesorios',
+      name: 'Diseño vectorizado, con accesorios',
+      when: 'Sello vectorizado más calentador, mango de golpe y base para remachadora. En "Qué incluye" se ve todo en 3D.',
+      variant: 'pagina',
+      tracking: make(
+        18,
+        {},
+        [
+          VECTORIZADO,
+          ...(['SOLDADOR', 'MANGO_GOLPE', 'BASE_REMACHADORA'] as const).map((item_type) => ({
+            diseno: null,
+            item_type,
+            tipo: null,
+            ancho_real: null,
+            largo_real: null,
+            ancho_fabricacion_mm: null,
+            largo_fabricacion_mm: null,
+            item_config: null,
+          })),
+        ],
+        'estimado'
+      ),
+    },
+    {
       slug: 'programado',
       name: 'Programado en la máquina',
       when: 'El sello está en un programa con fecha (estado Programado / Aspire asignado).',

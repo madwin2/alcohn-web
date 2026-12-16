@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import BronzeStamp3D, { type StampDesign } from './BronzeStamp3D';
 import { createSvgShapes } from './alcohnLogoShape';
+import type { KitAccessory } from './KitPieces';
 import { contourOutline, lacreLayout, type StampForm } from './stampForms';
 
 /** 1 unidad de escena = 10 mm (igual que el sello de Alcohn). */
@@ -24,6 +25,8 @@ export type CustomerStamp3DProps = {
   className?: string;
   /** Se llama si el SVG no tiene formas que se puedan dibujar (para mostrar el plano en su lugar). */
   onUnusable?: () => void;
+  /** "Qué incluye": armado con varilla, mango y prisionero, más estos accesorios (ver BronzeStamp3D). */
+  kit?: KitAccessory[] | null;
 };
 
 /**
@@ -61,7 +64,14 @@ export function buildCustomerStampDesign(
  * El sello del cliente en 3D: su vector en bronce, espejado como en la pieza real
  * (la cara del sello lleva el diseño al revés para que la marca salga al derecho).
  */
-export default function CustomerStamp3D({ svg, longSideMm, form = 'placa', className, onUnusable }: CustomerStamp3DProps) {
+export default function CustomerStamp3D({
+  svg,
+  longSideMm,
+  form = 'placa',
+  className,
+  onUnusable,
+  kit = null,
+}: CustomerStamp3DProps) {
   const design = useMemo(() => buildCustomerStampDesign(svg, longSideMm, form), [svg, longSideMm, form]);
 
   useEffect(() => {
@@ -76,6 +86,7 @@ export default function CustomerStamp3D({ svg, longSideMm, form = 'placa', class
       background="dark"
       lighting="hdri-08"
       pointerScope="element"
+      kit={kit}
     />
   );
 }

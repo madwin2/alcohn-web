@@ -10,8 +10,9 @@ import { trackEvent } from '@/lib/analytics/client';
 import { localizeText } from '@/lib/markets/localizeText';
 import { marketPath } from '@/lib/markets/paths';
 import type { MarketCode } from '@/lib/markets/types';
-import { OrderStampViewer, StampViewerTeaser, ViewerTabs, type ViewerStamp } from './OrderStampViewer';
+import { OrderStampViewer, StampViewerTeaser, ViewerTabs, type View, type ViewerStamp } from './OrderStampViewer';
 import OrderUpsell from './OrderUpsell';
+import { KIT_ACCESSORY_KINDS, type KitAccessory } from '@/components/three/KitPieces';
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
@@ -326,6 +327,21 @@ export default function OrderTrackingView({
   );
   const [selected, setSelected] = useState(0);
   const stamp = stamps[Math.min(selected, stamps.length - 1)] ?? null;
+  // Accesorios del pedido, para "Qué incluye" en el visor (lo que se suma aparece ahí).
+  const accessoryKey = tracking.items.map((i) => i.kind).join(',');
+  const accessories = useMemo<KitAccessory[]>(
+    () => KIT_ACCESSORY_KINDS.filter((k) => accessoryKey.toUpperCase().split(',').includes(k)),
+    [accessoryKey]
+  );
+  // "Qué incluye" (en el detalle del pedido): lleva el visor a esa vista.
+  const visorRef = useRef<HTMLElement>(null);
+  const [viewRequest, setViewRequest] = useState<{ view: View; n: number } | null>(null);
+  const showIncludes = () => {
+    setViewRequest((r) => ({ view: 'incluye', n: (r?.n ?? 0) + 1 }));
+    visorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    pushGtmEvent('pedido_3d_interaccion', { accion: 'ver_incluye', market });
+    void trackEvent('pedido_3d_interaccion', { metadata: { orden_id: tracking.id, accion: 'ver_incluye', market } });
+  };
   // También en la confirmación con la transferencia en revisión (se suma al carrito del pedido).
   const showUpsell = tracking.canAddItems && (tracking.paid || tracking.canAddDirect);
 
@@ -399,14 +415,23 @@ export default function OrderTrackingView({
 
       {/* ---------- Sello ---------- */}
       <section
+        ref={visorRef}
         aria-label={L('Tu sello')}
         className="relative aspect-[6/5] w-full [grid-area:visor] sm:aspect-square lg:aspect-auto lg:h-full"
       >
         {stamp ? (
-          <OrderStampViewer stamp={stamp} orderId={tracking.id} market={market} shareVideoUrl={tracking.shareVideoUrl} />
+          <OrderStampViewer
+            stamp={stamp}
+            orderId={tracking.id}
+            market={market}
+            shareVideoUrl={tracking.shareVideoUrl}
+            request={viewRequest}
+            accessories={accessories}
+          />
         ) : (
           <StampViewerTeaser market={market} mode={tracking.items.some((i) => i.needsDesign) ? 'pendiente' : 'sin_diseno'}
             canAdd={showUpsell}
+            accessories={accessories}
           />
         )}
         {stamps.length > 1 && (
@@ -470,7 +495,18 @@ export default function OrderTrackingView({
 
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-white/10 pt-5 text-[13px] lg:mt-auto">
           <div className="col-span-2">
-            <dt className="text-[11px] uppercase tracking-[0.16em] text-neutral-500">{L('Tu pedido')}</dt>
+            <dt className="flex items-baseline justify-between gap-3 text-[11px] uppercase tracking-[0.16em] text-neutral-500">
+              {L('Tu pedido')}
+              {stamp && stamp.mockupMaterial !== 'lacre' && (
+              <button
+                type="button"
+                onClick={showIncludes}
+                className="text-[12px] normal-case tracking-normal text-neutral-300 underline underline-offset-2 hover:text-white"
+              >
+                {L('Qué incluye')}
+              </button>
+              )}
+            </dt>
             <dd className="mt-1 space-y-0.5 text-neutral-200">
               {tracking.items.map((i) => (
                 <p key={i.id}>

@@ -8,6 +8,7 @@ import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { createAlcohnLogoShapes, type LogoShapes } from './alcohnLogoShape';
 import { insideWithClearance, LACRE_CHAMFER, outlineBounds, type StampForm } from './stampForms';
+import { KitScene, type KitAccessory } from './KitPieces';
 
 /*
  * Medidas en unidades de escena (1 u = 10 mm), tomadas de un sello real de 40 mm.
@@ -1058,6 +1059,13 @@ export type BronzeStamp3DProps = {
   design?: StampDesign | null;
   /** Seguir al cursor en toda la página (en el inicio) o solo dentro del recuadro. */
   pointerScope?: 'window' | 'element';
+  /**
+   * "Qué incluye": el sello armado (varilla y mango), el prisionero y estos accesorios, a escala real.
+   * Null: solo el sello.
+   */
+  kit?: KitAccessory[] | null;
+  /** Con `kit`: el pedido no lleva sello (solo accesorios). */
+  kitWithoutStamp?: boolean;
 };
 
 export default function BronzeStamp3D({
@@ -1068,6 +1076,8 @@ export default function BronzeStamp3D({
   interactive = true,
   design = null,
   pointerScope = 'window',
+  kit = null,
+  kitWithoutStamp = false,
 }: BronzeStamp3DProps) {
   const theme = THEMES[background];
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -1123,11 +1133,22 @@ export default function BronzeStamp3D({
           <Float speed={1.3} rotationIntensity={0.1} floatIntensity={0.5} floatingRange={[-0.08, 0.08]}>
             <PointerTilt pointer={pointer} idle={autoRotate}>
               <DragRotate pointer={pointer} enabled={interactive}>
-                <group rotation={[TILT, 0, 0]} scale={fit}>
-                  <group position={[0, -centerY, 0]}>
-                    <Stamp design={design} />
+                {kit ? (
+                  // A escala real (sin `fit`): 1 u = 1 cm para el sello y los accesorios.
+                  <KitScene
+                    stamp={kitWithoutStamp ? null : <Stamp design={design} />}
+                    stampTop={RELIEF}
+                    stampBack={-BLOCK_THICKNESS}
+                    stampWidth={block ? Math.max(block.width, block.depth) : BASE_WIDTH}
+                    accessories={kit}
+                  />
+                ) : (
+                  <group rotation={[TILT, 0, 0]} scale={fit}>
+                    <group position={[0, -centerY, 0]}>
+                      <Stamp design={design} />
+                    </group>
                   </group>
-                </group>
+                )}
               </DragRotate>
             </PointerTilt>
           </Float>
