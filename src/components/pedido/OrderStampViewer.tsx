@@ -308,7 +308,7 @@ export function OrderStampViewer({
           <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.6">
             <path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M2.5 13.5h11" />
           </svg>
-          {L('Descargar vector (SVG)')}
+          <span>{L('Descargar vector')}<span className="hidden sm:inline"> (SVG)</span></span>
         </button>
       )}
 

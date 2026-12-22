@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
 import { ALCOHN_LOGO_PATH } from '@/lib/brand/alcohnLogoPath';
+import { stripHiddenSvg } from './svgVisible';
 
 export type LogoShapes = {
   shapes: THREE.Shape[];
@@ -21,20 +22,21 @@ export type SvgShapeOptions = {
 /**
  * Formas rellenas de un SVG (cualquier cantidad de paths), centradas en el origen y
  * escaladas para que el lado más largo mida `longSide`. Ignora paths sin relleno
- * (`fill="none"`): en los vectores de fabricación solo cuenta lo que se fresa.
+ * (`fill="none"`) y capas ocultas: en los vectores de fabricación solo cuenta lo que se fresa.
  * Devuelve `null` si el SVG no tiene ninguna forma utilizable.
  */
 export function createSvgShapes(svgText: string, { longSide, yUp = true, mirror = false }: SvgShapeOptions): LogoShapes | null {
   let data: ReturnType<SVGLoader['parse']>;
   try {
-    data = new SVGLoader().parse(svgText);
+    data = new SVGLoader().parse(stripHiddenSvg(svgText));
   } catch {
     return null;
   }
   const raw = data.paths
     .filter((p) => {
-      const fill = (p.userData?.style as { fill?: string } | undefined)?.fill;
-      return fill !== 'none' && fill !== 'transparent';
+      const style = p.userData?.style as { fill?: string; visibility?: string } | undefined;
+      if (style?.visibility === 'hidden' || style?.visibility === 'collapse') return false;
+      return style?.fill !== 'none' && style?.fill !== 'transparent';
     })
     .flatMap((p) => SVGLoader.createShapes(p));
   if (raw.length === 0) return null;

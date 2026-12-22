@@ -417,7 +417,7 @@ export default function OrderTrackingView({
       <section
         ref={visorRef}
         aria-label={L('Tu sello')}
-        className="relative aspect-[6/5] w-full [grid-area:visor] sm:aspect-square lg:aspect-auto lg:h-full"
+        className={`relative w-full [grid-area:visor] sm:aspect-square lg:aspect-auto lg:h-full ${stamps.length > 1 ? 'aspect-[5/6]' : 'aspect-[6/5]'}`}
       >
         {stamp ? (
           <OrderStampViewer
@@ -435,7 +435,8 @@ export default function OrderTrackingView({
           />
         )}
         {stamps.length > 1 && (
-          <div className="absolute left-3 top-3 max-w-[60%] md:left-5 md:top-5">
+          // Debajo de la fila de "Descargar vector" y "Compartir"; en celular, una sola fila que se desliza.
+          <div className="absolute inset-x-3 top-[56px] overflow-x-auto [scrollbar-width:none] md:inset-x-5 md:top-[64px] [&>div]:w-max [&>div]:flex-nowrap md:[&>div]:w-auto md:[&>div]:flex-wrap [&_button]:whitespace-nowrap">
             <ViewerTabs
               size="sm"
               label={L('Elegí el sello')}
