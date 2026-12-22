@@ -14,8 +14,11 @@ import { galleryBrands, galleryOrder } from '@/data/brandGallery';
  * en su celda con aire alrededor. Puntos finos marcan las intersecciones de la retícula, salvo
  * adentro del título. Celular: una pantalla, como en desktop: 3 columnas × 6 filas, el título en las
  * dos del medio y 6 logos arriba y 6 abajo; cada celda rota entre varias marcas (se ven todas sin
- * scrollear). Tablet: el título arriba y todas las marcas en 4 columnas. Con más de 24 marcas, en
- * desktop algunas celdas también turnan dos marcas.
+ * scrollear). Tablet: igual que en celular. Con más de 24 marcas, en desktop algunas celdas también
+ * turnan dos marcas.
+ *
+ * `reveal`: quien la contiene decide cuándo aparece (en la home, al caer los sellos: ver
+ * StampRain.tsx) y ocupa todo su contenedor. Sin `reveal`, aparece sola al entrar en pantalla.
  */
 
 const trustWords = ['marcas nacionales', 'importantes talleres', 'empresas reconocidas', 'artesanos', 'emprendedores'];
@@ -55,18 +58,20 @@ function useTypewriter() {
   return word.slice(0, visible);
 }
 
-export default function BrandGallery() {
+export default function BrandGallery({ reveal }: { reveal?: boolean }) {
   const typed = useTypewriter();
   const ref = useRef<HTMLElement>(null);
-  const [inView, setInView] = useState(false);
+  const [seen, setSeen] = useState(false);
+  const contained = reveal !== undefined;
+  const inView = reveal ?? seen;
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || contained) return;
     const io = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setInView(true);
+          setSeen(true);
           io.disconnect();
         }
       },
@@ -74,22 +79,19 @@ export default function BrandGallery() {
     );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [contained]);
 
   // Las celdas, en el orden de la retícula.
   const cells = useMemo(() => galleryOrder.map((key, index) => ({ brand: galleryBrands[key], index })), []);
 
-  // Lugares visibles según el ancho: 12 en celular, 24 en desktop; en tablet entran todas.
+  // Lugares visibles según el ancho: 12 en celular y tablet, 24 en desktop.
   const [slots, setSlots] = useState(DESKTOP_SLOTS);
   useEffect(() => {
-    const mobile = window.matchMedia('(max-width: 767px)');
     const desktop = window.matchMedia('(min-width: 1024px)');
-    const update = () => setSlots(mobile.matches ? MOBILE_SLOTS : desktop.matches ? DESKTOP_SLOTS : Infinity);
+    const update = () => setSlots(desktop.matches ? DESKTOP_SLOTS : MOBILE_SLOTS);
     update();
-    mobile.addEventListener('change', update);
     desktop.addEventListener('change', update);
     return () => {
-      mobile.removeEventListener('change', update);
       desktop.removeEventListener('change', update);
     };
   }, []);
@@ -109,14 +111,14 @@ export default function BrandGallery() {
     return layers;
   };
 
-  // Entrada: de a una, desde el título hacia afuera (anillos de la retícula).
+  // Entrada: una onda que sale del título hacia afuera (distancia real al centro), apenas irregular.
   const delayFor = (index: number) => {
-    const slots: [number, number][] = [];
+    const ring: [number, number][] = [];
     for (let r = 0; r < ROWS; r += 1)
-      for (let c = 0; c < COLS; c += 1) if (!(r >= 1 && r <= 2 && c >= 2 && c <= 5)) slots.push([c, r]);
-    const [c, r] = slots[index] ?? [0, 0];
-    const ring = Math.max(Math.abs(c - 3.5) - 2, Math.abs(r - 1.5) - 1, 0);
-    return Math.round(ring * 140 + ((c * 7 + r * 3) % 5) * 40);
+      for (let c = 0; c < COLS; c += 1) if (!(r >= 1 && r <= 2 && c >= 2 && c <= 5)) ring.push([c, r]);
+    const [c, r] = ring[index] ?? [0, 0];
+    const far = slots === MOBILE_SLOTS ? Math.abs(Math.floor(index / 3) - 1.5) * 1.6 + Math.abs((index % 3) - 1) : Math.hypot(c - 3.5, (r - 1.5) * 1.5);
+    return Math.round(180 + far * 190 + ((c * 7 + r * 3) % 5) * 45);
   };
 
   return (
@@ -124,10 +126,14 @@ export default function BrandGallery() {
       ref={ref}
       data-in={inView}
       aria-labelledby="marcas-titulo"
-      className="brand-gallery relative border-y border-[var(--alcohn-line)] bg-[var(--alcohn-paper)] max-md:h-[calc(100svh-3.5rem)] max-md:min-h-[560px] lg:h-[calc(100svh-4rem)] lg:min-h-[640px]"
+      className={`brand-gallery relative ${
+        contained
+          ? 'h-full'
+          : 'h-[calc(100svh-3.5rem)] min-h-[560px] border-y border-[var(--alcohn-line)] bg-[var(--alcohn-paper)] lg:h-[calc(100svh-4rem)] lg:min-h-[640px]'
+      }`}
     >
       <div className="relative h-full px-4 lg:px-5 lg:py-5">
-        <div className="relative grid h-full grid-cols-3 max-md:grid-rows-6 md:grid-cols-4 lg:grid-cols-8 lg:grid-rows-4">
+        <div className="relative grid h-full grid-cols-3 grid-rows-6 lg:grid-cols-8 lg:grid-rows-4">
           {/* Puntos en las intersecciones (desktop). */}
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 max-lg:hidden">
             {Array.from({ length: (COLS + 1) * (ROWS + 1) }, (_, k) => {
@@ -145,7 +151,7 @@ export default function BrandGallery() {
           </div>
 
           {/* Título: campo central 4 × 2. */}
-          <div className="col-span-3 flex flex-col items-center justify-center px-2 text-center max-md:row-span-2 max-md:row-start-3 md:col-span-4 md:py-20 lg:col-span-4 lg:col-start-3 lg:row-span-2 lg:row-start-2 lg:py-0">
+          <div className="brand-gallery__title col-span-3 row-span-2 row-start-3 flex flex-col items-center justify-center px-2 text-center lg:col-span-4 lg:col-start-3 lg:row-start-2">
             <p className="craft-label mb-5">Trabajos reales</p>
             <h2
               id="marcas-titulo"
@@ -172,11 +178,11 @@ export default function BrandGallery() {
             return (
               <figure
                 key={`${brand.slug}-${index}`}
-                className={`brand-gallery__cell group relative m-0 overflow-hidden md:aspect-[4/3] lg:aspect-auto ${
+                className={`brand-gallery__cell group relative m-0 overflow-hidden ${
                   index >= DESKTOP_SLOTS ? 'lg:hidden' : ''
-                } ${index >= MOBILE_SLOTS ? 'max-md:hidden' : ''}`}
+                } ${index >= MOBILE_SLOTS ? 'max-lg:hidden' : ''}`}
                 style={{ '--d': `${delayFor(index)}ms`, '--i': index } as CSSProperties}
-                tabIndex={brand.photo || brand.use ? 0 : undefined}
+                tabIndex={inView && (brand.photo || brand.use) ? 0 : undefined}
               >
                 {brand.photo ? (
                   <Image

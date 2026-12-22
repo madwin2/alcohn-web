@@ -1,0 +1,58 @@
+# Diseños que NO van en la caída de sellos de la home (id corto, uno por línea).
+# Con teléfono o cuenta personal
+b826c0c3
+5e46a2c2
+7d16df10
+572eb93e
+38eec133
+aecab65f
+# Nombres de personas, firmas y casamientos
+17bc9c6f
+38ace804
+fd463d13
+3a9b7c05
+cee2c885
+cc7a32a9
+537ce543
+7d415b39
+9c6989fa
+b4d4a6e8
+52d6c914
+2470de7e
+45a1996f
+6a84fe01
+bbe76007
+# Marcas de terceros, política, patentes y números
+931af91a
+f5cf1b90
+a430253f
+fc9e010e
+7eac24ea
+066055d9
+0dc96c0e
+9fa527fc
+6a6fc500
+# Vector con puntos sueltos (queda corrido)
+162a2194
+d097175e
+8ef4b521
+34300cb9
+52ad6af7
+2cc31086
+a31d7d23
+# Repetidos en otra medida
+dbc1e504
+2e9da55e
+551f6a83
+52b9570b
+deae2e09
+# Segunda tanda
+122f7972
+50648f6e
+429ef995
+4442a0d4
+0ba6a36b
+da6f8380
+2def8a97
+843654a9
+c5dc465d

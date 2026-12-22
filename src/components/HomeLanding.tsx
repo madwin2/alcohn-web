@@ -6,6 +6,7 @@ import LogoCloud from '@/components/LogoCloud';
 import BeforeAfterStrip from '@/components/BeforeAfterStrip';
 import HomeScrollShell from '@/components/animations/HomeScrollShell';
 import ProcessStory from '@/components/process/ProcessStory';
+import StampRain from '@/components/home/StampRain';
 import UsesScrollStory from '@/components/home/UsesScrollStory';
 import MobileCarousel from '@/components/MobileCarousel';
 import MobileOverlayCarousel from '@/components/MobileOverlayCarousel';
@@ -282,6 +283,9 @@ function HomeLandingContent({ market }: HomeLandingProps) {
             </div>
           </section>
         )}
+
+        {/* Caen sellos hasta llenar la pantalla → "Más de 8000 sellos hechos" → caen → "En nosotros confían…". */}
+        <StampRain className="max-md:order-2" />
 
         <section className="atelier-page border-b border-[var(--alcohn-line)] py-6 max-md:hidden md:py-24">
           <div className="w-full px-4 md:px-5">

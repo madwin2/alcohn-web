@@ -5,7 +5,6 @@ import { testimonials } from '@/data/testimonials';
 import { useMarket } from '@/contexts/MarketContext';
 import { marketBuyPath, marketPath } from '@/lib/markets/paths';
 import ActionButton from './ActionButton';
-import BrandGallery from './home/BrandGallery';
 import { localizeTree } from '@/lib/markets/localizeTree';
 
 interface LogoCloudProps {
@@ -18,11 +17,9 @@ const featuredReview = testimonials.find((item) => item.name === 'Andrea Leone')
 function LogoCloudContent({ compact = false }: LogoCloudProps) {
   const { market } = useMarket();
   return (
-    <>
-      <BrandGallery />
-      <section
-        className={`${compact ? 'py-10 md:py-16' : 'py-10 md:py-24'} atelier-page border-b border-[var(--alcohn-line)]`}
-      >
+    <section
+      className={`${compact ? 'py-10 md:py-16' : 'py-10 md:py-24'} atelier-page border-b border-[var(--alcohn-line)]`}
+    >
       <div className="container mx-auto max-w-7xl px-4 md:px-8">
         <div data-scroll-panel className="technical-sheet">
           <div className="grid grid-cols-1 gap-0 lg:grid-cols-[0.48fr_0.52fr] lg:items-stretch">
@@ -86,8 +83,7 @@ function LogoCloudContent({ compact = false }: LogoCloudProps) {
           </div>
         </div>
       </div>
-      </section>
-    </>
+    </section>
   );
 }
 
