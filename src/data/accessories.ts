@@ -239,10 +239,9 @@ export const accessories: Accessory[] = [
       'Base plana de aluminio para montar el sello en remachadora o prensa. Presión uniforme para marcar en frío sobre cuero y otros materiales.',
     heroDescription:
       'Base plana de aluminio para montar el sello en remachadora o prensa y lograr presión uniforme en cada marca.',
-    image: '/images/accesorios/base remachadora/base 2.jpeg',
+    image: '/images/accesorios/base remachadora/base-para-remachadora.webp',
     galleryImages: [
-      '/images/accesorios/base remachadora/base 2.jpeg',
-      '/images/accesorios/base remachadora/base 1.jpeg',
+      '/images/accesorios/base remachadora/base-para-remachadora.webp',
     ],
     get price() {
       return precioVigente('base_remachadora');
@@ -274,10 +273,10 @@ export const accessories: Accessory[] = [
     ],
     inclusionCopy: 'Incluye la base lista para montar tu sello en remachadora o prensa con presión pareja.',
     inclusionIllustration: {
-      src: '/images/accesorios/base remachadora/base 2.jpeg',
+      src: '/images/accesorios/base remachadora/base-para-remachadora.webp',
       alt: 'Base de aluminio para remachadora',
-      width: 1200,
-      height: 1200,
+      width: 900,
+      height: 1165,
     },
     purchaseCtaLabel: 'Encargá tu base de aluminio',
     highlights: [
