@@ -72,7 +72,7 @@ export const accessories: Accessory[] = [
       '/images/accesorios/calentador electrico/ChatGPT Image 4 jun 2026, 18_10_17.png',
       '/images/accesorios/calentador electrico/ChatGPT Image 4 jun 2026, 18_10_19.png',
     ],
-    price: 75000,
+    price: 115000,
     includes: ['Calentador eléctrico', 'Cable de alimentación', 'Soporte metálico', 'Guía de uso y seguridad'],
     seoTitle: 'Calentador eléctrico para sellos de bronce | Alcohn',
     seoDescription:
@@ -92,8 +92,8 @@ export const accessories: Accessory[] = [
       {
         id: 'sin-regulador',
         label: 'Sin regulador',
-        linkPrice: 86250,
-        transferPrice: 75000,
+        linkPrice: 132250,
+        transferPrice: 115000,
       },
       {
         id: 'con-regulador',
@@ -158,7 +158,7 @@ export const accessories: Accessory[] = [
       '/images/accesorios/mango de golpe/mango-de-golpe-uso-con-martillo-cuero.png',
       '/images/accesorios/mango de golpe/mango-de-golpe-estampado-cuero.png',
     ],
-    price: 25000,
+    price: 65000,
     includes: ['Mango metálico', 'Encastre por rosca estándar Alcohn'],
     seoTitle: 'Mango metálico de golpe para sellos de bronce | Alcohn',
     seoDescription:
@@ -218,7 +218,7 @@ export const accessories: Accessory[] = [
       '/images/accesorios/base remachadora/base 2.jpeg',
       '/images/accesorios/base remachadora/base 1.jpeg',
     ],
-    price: 40000,
+    price: 70000,
     includes: ['Base de aluminio', 'Adaptación a rosca estándar Alcohn'],
     seoTitle: 'Base de aluminio para remachadora | Sellos de bronce | Alcohn',
     seoDescription:

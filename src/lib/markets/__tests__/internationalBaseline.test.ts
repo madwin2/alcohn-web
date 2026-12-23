@@ -33,7 +33,10 @@ const MEDIDAS_FIJAS: Array<[number, number]> = [
   [267000, 275000],
 ];
 
-const TODOS = [...GRUPOS, ...MEDIDAS_FIJAS];
+/** Mango de golpe: aumento del 23/12/2026. */
+const ACCESORIOS: Array<[number, number]> = [[25000, 65000]];
+
+const TODOS = [...GRUPOS, ...MEDIDAS_FIJAS, ...ACCESORIOS];
 
 const link = (transfer: number) => Math.round(transfer * 1.15);
 

@@ -35,6 +35,8 @@ const TRANSFER_BASELINE_ARS: Record<number, number> = {
   243000: 239000,
   259000: 253000,
   275000: 267000,
+  // Mango de golpe (aumento del 23/12/2026; único accesorio que se vende afuera)
+  65000: 25000,
 };
 
 const LINK_BASELINE_ARS: Record<number, number> = Object.fromEntries(
