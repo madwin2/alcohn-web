@@ -12,6 +12,9 @@ import { getAbecedarioMinPrice, getCustomStampMinPrice, getStandardStampMinPrice
 import { absoluteUrl, buildBreadcrumbJsonLd, createPageMetadata } from '@/lib/seo';
 import { FREE_SHIPPING_MIN_STAMPS } from '@/lib/shipping/freeShipping';
 
+/** Los precios de accesorios cambian por fecha: regenerar cada 10 minutos. */
+export const revalidate = 600;
+
 const PRODUCTOS_TITLE =
   'Sellos de bronce personalizados | Cuero, madera, pan y packaging | Alcohn';
 const PRODUCTOS_DESCRIPTION =
@@ -78,7 +81,9 @@ const tallerTiles: Tile[] = [
     label: 'Accesorio',
     title: accessory.title,
     detail: 'Complemento de taller',
-    price: getAccessoryTransferPrice(accessory),
+    get price() {
+      return getAccessoryTransferPrice(accessory);
+    },
     contain: true,
   })),
 ];

@@ -12,6 +12,9 @@ import { buildBreadcrumbJsonLd, buildProductJsonLd, createPageMetadata } from '@
 import { localizeTree } from '@/lib/markets/localizeTree';
 import type { MarketCode } from '@/lib/markets/types';
 
+/** Los precios de accesorios cambian por fecha: regenerar cada 10 minutos. */
+export const revalidate = 600;
+
 type PageParams = {
   params: { market: string };
 };

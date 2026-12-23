@@ -33,8 +33,11 @@ const MEDIDAS_FIJAS: Array<[number, number]> = [
   [267000, 275000],
 ];
 
-/** Mango de golpe: aumento del 23/12/2026. */
-const ACCESORIOS: Array<[number, number]> = [[25000, 65000]];
+/** Mango de golpe: aumento del 23/12/2026 y lista del 02/01/2027. */
+const ACCESORIOS: Array<[number, number]> = [
+  [25000, 65000],
+  [25000, 64500],
+];
 
 const TODOS = [...GRUPOS, ...MEDIDAS_FIJAS, ...ACCESORIOS];
 

@@ -2,6 +2,24 @@ import { precioLinkDesdeTransferencia } from '@/lib/cotizador/utils';
 
 export type AccessoryCode = 'soldador' | 'mango_golpe' | 'base_remachadora';
 
+/**
+ * Precios por transferencia (ARS). El 02/01/2027 a las 00:00 (Argentina) pasan solos a los de la
+ * lista con IVA programada en la app (Economía → lista programada). Si esa lista se modifica o se
+ * cancela, actualizar también acá.
+ */
+const PRECIOS_ENERO_2027_DESDE = Date.parse('2027-01-02T00:00:00-03:00');
+
+const PRECIOS_TRANSFERENCIA: Record<AccessoryCode, { hoy: number; enero2027: number }> = {
+  soldador: { hoy: 115000, enero2027: 129000 },
+  base_remachadora: { hoy: 70000, enero2027: 86000 },
+  mango_golpe: { hoy: 65000, enero2027: 64500 },
+};
+
+function precioVigente(code: AccessoryCode): number {
+  const precio = PRECIOS_TRANSFERENCIA[code];
+  return Date.now() >= PRECIOS_ENERO_2027_DESDE ? precio.enero2027 : precio.hoy;
+}
+
 export type AccessoryVariant = {
   id: string;
   label: string;
@@ -72,7 +90,9 @@ export const accessories: Accessory[] = [
       '/images/accesorios/calentador electrico/ChatGPT Image 4 jun 2026, 18_10_17.png',
       '/images/accesorios/calentador electrico/ChatGPT Image 4 jun 2026, 18_10_19.png',
     ],
-    price: 115000,
+    get price() {
+      return precioVigente('soldador');
+    },
     includes: ['Calentador eléctrico', 'Cable de alimentación', 'Soporte metálico', 'Guía de uso y seguridad'],
     seoTitle: 'Calentador eléctrico para sellos de bronce | Alcohn',
     seoDescription:
@@ -92,8 +112,12 @@ export const accessories: Accessory[] = [
       {
         id: 'sin-regulador',
         label: 'Sin regulador',
-        linkPrice: 132250,
-        transferPrice: 115000,
+        get linkPrice() {
+          return precioLinkDesdeTransferencia(precioVigente('soldador'));
+        },
+        get transferPrice() {
+          return precioVigente('soldador');
+        },
       },
       {
         id: 'con-regulador',
@@ -158,7 +182,9 @@ export const accessories: Accessory[] = [
       '/images/accesorios/mango de golpe/mango-de-golpe-uso-con-martillo-cuero.png',
       '/images/accesorios/mango de golpe/mango-de-golpe-estampado-cuero.png',
     ],
-    price: 65000,
+    get price() {
+      return precioVigente('mango_golpe');
+    },
     includes: ['Mango metálico', 'Encastre por rosca estándar Alcohn'],
     seoTitle: 'Mango metálico de golpe para sellos de bronce | Alcohn',
     seoDescription:
@@ -218,7 +244,9 @@ export const accessories: Accessory[] = [
       '/images/accesorios/base remachadora/base 2.jpeg',
       '/images/accesorios/base remachadora/base 1.jpeg',
     ],
-    price: 70000,
+    get price() {
+      return precioVigente('base_remachadora');
+    },
     includes: ['Base de aluminio', 'Adaptación a rosca estándar Alcohn'],
     seoTitle: 'Base de aluminio para remachadora | Sellos de bronce | Alcohn',
     seoDescription:

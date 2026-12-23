@@ -24,6 +24,9 @@ import { localizeTree } from '@/lib/markets/localizeTree';
 import type { MarketCode } from '@/lib/markets/types';
 import { localProductsSeoTitle } from '@/lib/markets/localTerms';
 
+/** Los precios de accesorios cambian por fecha: regenerar cada 10 minutos. */
+export const revalidate = 600;
+
 const PRODUCTOS_TITLE = 'Sellos de bronce personalizados | Cuero, madera y packaging | Alcohn';
 const PRODUCTOS_DESCRIPTION =
   'Catálogo internacional de sellos de bronce CNC, abecedarios y accesorios seleccionados.';

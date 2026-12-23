@@ -4,6 +4,9 @@ import AccessoryProductPage from '@/components/accesorios/AccessoryProductPage';
 import { accessories, getAccessoryBySlug } from '@/data/accessories';
 import { buildBreadcrumbJsonLd, buildProductJsonLd, createPageMetadata } from '@/lib/seo';
 
+/** Los precios de accesorios cambian por fecha: regenerar cada 10 minutos. */
+export const revalidate = 600;
+
 interface AccessoryPageProps {
   params: {
     slug: string;

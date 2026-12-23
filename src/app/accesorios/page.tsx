@@ -7,6 +7,9 @@ import { accessories, getAccessoryTransferPrice } from '@/data/accessories';
 import { INSTALLMENTS_WITHOUT_INTEREST, TRANSFER_DISCOUNT_PERCENT } from '@/lib/installments';
 import { absoluteUrl, buildBreadcrumbJsonLd, createPageMetadata } from '@/lib/seo';
 
+/** Los precios de accesorios cambian por fecha: regenerar cada 10 minutos. */
+export const revalidate = 600;
+
 export const metadata: Metadata = createPageMetadata({
   title: 'Accesorios para sellos de bronce | Calentador, mango y base | Alcohn',
   description:
